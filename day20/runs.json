@@ -1,0 +1,2180 @@
+{
+  "model": "deepseek-flash",
+  "connection": {
+    "ok": true,
+    "servers": [
+      {
+        "name": "files",
+        "title": "Чужой filesystem MCP",
+        "kind": "foreign",
+        "connected": true,
+        "server": "secure-filesystem-server",
+        "command": "/usr/local/bin/npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem",
+          "/tmp/tmp5q06v3jo/sandbox"
+        ],
+        "error": null,
+        "tools": [
+          {
+            "name": "read_file",
+            "exposed": "files__read_file",
+            "description": "Read the complete contents of a file as text. DEPRECATED: Use read_text_file instead."
+          },
+          {
+            "name": "read_text_file",
+            "exposed": "files__read_text_file",
+            "description": "Read the complete contents of a file from the file system as text. Handles various text encodings and provides detailed error messages if the file cannot be read. Use this tool when you need to examine the contents of a single file. Use the 'head' parameter to read only the first N lines of a file, or the 'tail' parameter to read only the last N lines of a file. Operates on the file as text regardless of extension. Only works within allowed directories."
+          },
+          {
+            "name": "read_media_file",
+            "exposed": "files__read_media_file",
+            "description": "Read a file and return it as a base64-encoded content block with its MIME type. Image and audio files are returned as image/audio content; any other file type is returned as an embedded resource. Only works within allowed directories."
+          },
+          {
+            "name": "read_multiple_files",
+            "exposed": "files__read_multiple_files",
+            "description": "Read the contents of multiple files simultaneously. This is more efficient than reading files one by one when you need to analyze or compare multiple files. Each file's content is returned with its path as a reference. Failed reads for individual files won't stop the entire operation. Only works within allowed directories."
+          },
+          {
+            "name": "write_file",
+            "exposed": "files__write_file",
+            "description": "Create a new file or completely overwrite an existing file with new content. Use with caution as it will overwrite existing files without warning. Handles text content with proper encoding. Only works within allowed directories."
+          },
+          {
+            "name": "append_file",
+            "exposed": "files__append_file",
+            "description": "Append text to the end of a file, creating the file if it does not exist. The existing content is never changed or replaced. The text is appended exactly as given, with no newline added before or after it, so end it with a newline if the next append should start on a new line. Only works within allowed directories."
+          },
+          {
+            "name": "edit_file",
+            "exposed": "files__edit_file",
+            "description": "Make line-based edits to a text file. Edits apply in order, each to the result of the ones before it, and each replaces the first match of its oldText with newText. oldText must match the file's text exactly, except that line endings (LF or CRLF) never matter and, when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored (newText then takes the file's indentation). Whitespace inside a line must match. If any edit has no match, nothing is written and the error shows the closest lines of the file, numbered, to copy oldText from. Returns a git-style diff showing the changes made. Only works within allowed directories."
+          },
+          {
+            "name": "create_directory",
+            "exposed": "files__create_directory",
+            "description": "Create a new directory or ensure a directory exists. Can create multiple nested directories in one operation. If the directory already exists, this operation will succeed silently. Perfect for setting up directory structures for projects or ensuring required paths exist. Only works within allowed directories."
+          },
+          {
+            "name": "list_directory",
+            "exposed": "files__list_directory",
+            "description": "List the files and directories directly inside a path, each marked [FILE] or [DIR]. Use it to see what a directory contains; when you also need each entry's size or want entries sorted by size, use list_directory_with_sizes instead, and for a recursive view use directory_tree. Returns one line per entry. Only works within allowed directories."
+          },
+          {
+            "name": "list_directory_with_sizes",
+            "exposed": "files__list_directory_with_sizes",
+            "description": "List the files and directories directly inside a path with each file's size, marked [FILE] or [DIR], sorted by name or by size, largest first (sortBy). Use it when sizes matter, such as finding the largest files; for names only, use list_directory, which returns less text. Returns one line per entry, followed by the totals. Only works within allowed directories."
+          },
+          {
+            "name": "directory_tree",
+            "exposed": "files__directory_tree",
+            "description": "Get a recursive tree view of files and directories as a JSON structure. Each entry includes 'name', 'type' (file/directory), and 'children' for directories. Files have no children array, while directories always have a children array (which may be empty), except at the last level when 'depth' limits the tree: those directories are not read and have no children array. The output is formatted with 2-space indentation for readability. Only works within allowed directories."
+          },
+          {
+            "name": "move_file",
+            "exposed": "files__move_file",
+            "description": "Move or rename files and directories. Can move files between directories and rename them in a single operation. If the destination exists, the operation will fail. Works across different directories and can be used for simple renaming within the same directory. Both source and destination must be within allowed directories."
+          },
+          {
+            "name": "copy_file",
+            "exposed": "files__copy_file",
+            "description": "Copy a file to a new location, without reading its content into the conversation. Copies one regular file, keeping its permissions and modification time; directories are not copied. If the destination exists, the operation will fail: it never overwrites. Both source and destination must be within allowed directories."
+          },
+          {
+            "name": "search_files",
+            "exposed": "files__search_files",
+            "description": "Find files and directories by NAME, not by content: this tool never reads or searches inside files. It walks the tree under 'path' and matches a glob pattern against each entry's path relative to 'path' (case-sensitive). Use '*.ext' to match entries directly under 'path', and '**/*.ext' or '**/name' to match at any depth. Returns full paths to all matching items. Great for finding files when you don't know their exact location. Only searches within allowed directories."
+          },
+          {
+            "name": "get_file_info",
+            "exposed": "files__get_file_info",
+            "description": "Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories."
+          },
+          {
+            "name": "list_allowed_directories",
+            "exposed": "files__list_allowed_directories",
+            "description": "Returns the list of directories that this server is allowed to access. Subdirectories within these allowed directories are also accessible. Use this to understand which directories and their nested paths are available before trying to access files."
+          }
+        ]
+      },
+      {
+        "name": "metrics",
+        "title": "Свой сервер метрик (день 18)",
+        "kind": "own",
+        "connected": true,
+        "server": "metrics-scheduler",
+        "command": "/workspace/.venv-mcp/bin/python",
+        "args": [
+          "/workspace/repos/ai-advent-challenge-10/day18/server.py"
+        ],
+        "error": null,
+        "tools": [
+          {
+            "name": "collect_metrics",
+            "exposed": "metrics__collect_metrics",
+            "description": "Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови save_sample."
+          },
+          {
+            "name": "save_sample",
+            "exposed": "metrics__save_sample",
+            "description": "Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось."
+          },
+          {
+            "name": "read_period",
+            "exposed": "metrics__read_period",
+            "description": "Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё накопленное."
+          }
+        ]
+      },
+      {
+        "name": "notes",
+        "title": "Свой сервер заметок (обёртка дня 19)",
+        "kind": "own",
+        "connected": true,
+        "server": "notes-pipeline",
+        "command": "/workspace/.venv-mcp/bin/python",
+        "args": [
+          "/workspace/repos/ai-advent-challenge-10/day20/notes_server.py"
+        ],
+        "error": null,
+        "tools": [
+          {
+            "name": "search",
+            "exposed": "notes__search",
+            "description": "Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркером «сломанный источник» или __fail__ возвращает документ, на котором summarize завершится ошибкой."
+          },
+          {
+            "name": "summarize",
+            "exposed": "notes__summarize",
+            "description": "Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент возвращает ошибку и сводку не строит."
+          },
+          {
+            "name": "save_to_file",
+            "exposed": "notes__save_to_file",
+            "description": "Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку."
+          },
+          {
+            "name": "read_text_file",
+            "exposed": "notes__read_text_file",
+            "description": "Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes."
+          }
+        ]
+      }
+    ],
+    "tools": [
+      "files__read_file",
+      "files__read_text_file",
+      "files__read_media_file",
+      "files__read_multiple_files",
+      "files__write_file",
+      "files__append_file",
+      "files__edit_file",
+      "files__create_directory",
+      "files__list_directory",
+      "files__list_directory_with_sizes",
+      "files__directory_tree",
+      "files__move_file",
+      "files__copy_file",
+      "files__search_files",
+      "files__get_file_info",
+      "files__list_allowed_directories",
+      "metrics__collect_metrics",
+      "metrics__save_sample",
+      "metrics__read_period",
+      "notes__search",
+      "notes__summarize",
+      "notes__save_to_file",
+      "notes__read_text_file"
+    ],
+    "tool_count": 23,
+    "schemas": [
+      {
+        "name": "files__read_file",
+        "original": "read_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Read the complete contents of a file as text. DEPRECATED: Use read_text_file instead."
+      },
+      {
+        "name": "files__read_text_file",
+        "original": "read_text_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Read the complete contents of a file from the file system as text. Handles various text encodings and provides detailed error messages if the file cannot be read. Use this tool when you need to examine the contents of a single file. Use the 'head' parameter to read only the first N lines of a file, or the 'tail' parameter to read only the last N lines of a file. Operates on the file as text regardless of extension. Only works within allowed directories."
+      },
+      {
+        "name": "files__read_media_file",
+        "original": "read_media_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Read a file and return it as a base64-encoded content block with its MIME type. Image and audio files are returned as image/audio content; any other file type is returned as an embedded resource. Only works within allowed directories."
+      },
+      {
+        "name": "files__read_multiple_files",
+        "original": "read_multiple_files",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Read the contents of multiple files simultaneously. This is more efficient than reading files one by one when you need to analyze or compare multiple files. Each file's content is returned with its path as a reference. Failed reads for individual files won't stop the entire operation. Only works within allowed directories."
+      },
+      {
+        "name": "files__write_file",
+        "original": "write_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Create a new file or completely overwrite an existing file with new content. Use with caution as it will overwrite existing files without warning. Handles text content with proper encoding. Only works within allowed directories."
+      },
+      {
+        "name": "files__append_file",
+        "original": "append_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Append text to the end of a file, creating the file if it does not exist. The existing content is never changed or replaced. The text is appended exactly as given, with no newline added before or after it, so end it with a newline if the next append should start on a new line. Only works within allowed directories."
+      },
+      {
+        "name": "files__edit_file",
+        "original": "edit_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Make line-based edits to a text file. Edits apply in order, each to the result of the ones before it, and each replaces the first match of its oldText with newText. oldText must match the file's text exactly, except that line endings (LF or CRLF) never matter and, when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored (newText then takes the file's indentation). Whitespace inside a line must match. If any edit has no match, nothing is written and the error shows the closest lines of the file, numbered, to copy oldText from. Returns a git-style diff showing the changes made. Only works within allowed directories."
+      },
+      {
+        "name": "files__create_directory",
+        "original": "create_directory",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Create a new directory or ensure a directory exists. Can create multiple nested directories in one operation. If the directory already exists, this operation will succeed silently. Perfect for setting up directory structures for projects or ensuring required paths exist. Only works within allowed directories."
+      },
+      {
+        "name": "files__list_directory",
+        "original": "list_directory",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] List the files and directories directly inside a path, each marked [FILE] or [DIR]. Use it to see what a directory contains; when you also need each entry's size or want entries sorted by size, use list_directory_with_sizes instead, and for a recursive view use directory_tree. Returns one line per entry. Only works within allowed directories."
+      },
+      {
+        "name": "files__list_directory_with_sizes",
+        "original": "list_directory_with_sizes",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] List the files and directories directly inside a path with each file's size, marked [FILE] or [DIR], sorted by name or by size, largest first (sortBy). Use it when sizes matter, such as finding the largest files; for names only, use list_directory, which returns less text. Returns one line per entry, followed by the totals. Only works within allowed directories."
+      },
+      {
+        "name": "files__directory_tree",
+        "original": "directory_tree",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Get a recursive tree view of files and directories as a JSON structure. Each entry includes 'name', 'type' (file/directory), and 'children' for directories. Files have no children array, while directories always have a children array (which may be empty), except at the last level when 'depth' limits the tree: those directories are not read and have no children array. The output is formatted with 2-space indentation for readability. Only works within allowed directories."
+      },
+      {
+        "name": "files__move_file",
+        "original": "move_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Move or rename files and directories. Can move files between directories and rename them in a single operation. If the destination exists, the operation will fail. Works across different directories and can be used for simple renaming within the same directory. Both source and destination must be within allowed directories."
+      },
+      {
+        "name": "files__copy_file",
+        "original": "copy_file",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Copy a file to a new location, without reading its content into the conversation. Copies one regular file, keeping its permissions and modification time; directories are not copied. If the destination exists, the operation will fail: it never overwrites. Both source and destination must be within allowed directories."
+      },
+      {
+        "name": "files__search_files",
+        "original": "search_files",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Find files and directories by NAME, not by content: this tool never reads or searches inside files. It walks the tree under 'path' and matches a glob pattern against each entry's path relative to 'path' (case-sensitive). Use '*.ext' to match entries directly under 'path', and '**/*.ext' or '**/name' to match at any depth. Returns full paths to all matching items. Great for finding files when you don't know their exact location. Only searches within allowed directories."
+      },
+      {
+        "name": "files__get_file_info",
+        "original": "get_file_info",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories."
+      },
+      {
+        "name": "files__list_allowed_directories",
+        "original": "list_allowed_directories",
+        "server": "files",
+        "source": "mcp",
+        "description": "[сервер files] Returns the list of directories that this server is allowed to access. Subdirectories within these allowed directories are also accessible. Use this to understand which directories and their nested paths are available before trying to access files."
+      },
+      {
+        "name": "metrics__collect_metrics",
+        "original": "collect_metrics",
+        "server": "metrics",
+        "source": "mcp",
+        "description": "[сервер metrics] Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови save_sample."
+      },
+      {
+        "name": "metrics__save_sample",
+        "original": "save_sample",
+        "server": "metrics",
+        "source": "mcp",
+        "description": "[сервер metrics] Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось."
+      },
+      {
+        "name": "metrics__read_period",
+        "original": "read_period",
+        "server": "metrics",
+        "source": "mcp",
+        "description": "[сервер metrics] Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё накопленное."
+      },
+      {
+        "name": "notes__search",
+        "original": "search",
+        "server": "notes",
+        "source": "mcp",
+        "description": "[сервер notes] Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркером «сломанный источник» или __fail__ возвращает документ, на котором summarize завершится ошибкой."
+      },
+      {
+        "name": "notes__summarize",
+        "original": "summarize",
+        "server": "notes",
+        "source": "mcp",
+        "description": "[сервер notes] Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент возвращает ошибку и сводку не строит."
+      },
+      {
+        "name": "notes__save_to_file",
+        "original": "save_to_file",
+        "server": "notes",
+        "source": "mcp",
+        "description": "[сервер notes] Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку."
+      },
+      {
+        "name": "notes__read_text_file",
+        "original": "read_text_file",
+        "server": "notes",
+        "source": "mcp",
+        "description": "[сервер notes] Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes."
+      }
+    ]
+  },
+  "metrics_seed": {
+    "runs": 4,
+    "events_total": 24,
+    "events_last": 9
+  },
+  "scenarios": [
+    {
+      "id": "flow",
+      "input": "Собери сводку сразу с трёх MCP-серверов, строго в таком порядке:\n1) На сервере files вызови files__read_text_file и прочитай /tmp/tmp5q06v3jo/sandbox/brief.txt.\n2) На сервере metrics вызови metrics__read_period без границ периода.\n3) На сервере notes вызови notes__search с запросом «MCP и память агента».\n4) На сервере files вызови files__write_file и сохрани итоговый текст в /tmp/tmp5q06v3jo/sandbox/orch-report.txt.\nВ ответе перескажи бриф (включая код из файла), число запусков и сумму событий из метрик, какие заметки нашлись, и путь сохранённого файла. Не выдумывай данные, которых не вернули инструменты.",
+      "trace": [
+        "Шаг 1: [files] files__read_text_file({\"path\": \"/tmp/tmp5q06v3jo/sandbox/brief.txt\"}) -> Бриф оркестрации MCP\n\nСобери одну сводку из трёх серверов: прочитай этот бриф на сервере files, возьми накопленные метрики очереди на сервере metrics и найди заметки про MCP и память агента на сервере notes. Потом сохрани итоговый текст обратно в песочницу файлом orch-report.txt.\n\nКод брифа: ORCH-20-BRIEF\n",
+        "Шаг 1: [metrics] metrics__read_period({}) -> {\n  \"count\": 4,\n  \"since\": null,\n  \"until\": null,\n  \"samples\": [\n    {\n      \"id\": 1,\n      \"tick\": 1,\n      \"collected_at\": \"2026-11-29T17:50:23+03:00\",\n      \"events\": 3,\n      \"latency_ms\": 120,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 2,\n      \"tick\": 2,\n      \"collected_at\": \"2026-11-29T17:50:24+03:00\",\n      \"events\": 5,\n      \"latency_ms\": 105,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 3,\n      \"tick\": 3,\n      \"collected_at\": \"2026-11-29T17:50:25+03:00\",\n      \"events\": 7,\n      \"latency_ms\": 90,\n      \"errors\": 1,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 4,\n      \"tick\": 4,\n      \"collected_at\": \"2026-11-29T17:50:26+03:00\",\n      \"events\": 9,\n      \"latency_ms\": 75,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    }\n  ],\n  \"summary\": {\n    \"runs\": 4,\n    \"events_total\": 24,\n    \"events_last\": 9,\n    \"uses_all_runs\": true,\n    \"latency_min\": 75,\n    \"latency_max\": 120,\n    \"latency_avg\": 97.5,\n    \"errors_total\": 1,\n    \"first_at\": \"2026-11-29T17:50:23+03:00\",\n    \"last_at\": \"2026-11-29T17:50:26+03:00\",\n    \"ticks\": [\n      1,\n      2,\n      3,\n      4\n    ]\n  }\n}",
+        "Шаг 1: [notes] notes__search({\"query\": \"MCP и память агента\"}) -> {\n  \"ok\": true,\n  \"query\": \"MCP и память агента\",\n  \"count\": 3,\n  \"hits\": [\n    {\n      \"id\": \"mcp\",\n      \"title\": \"MCP-инструменты\",\n      \"text\": \"Протокол MCP даёт агенту готовые инструменты внешнего сервера: список, схема параметров и вызов. Клиент подключается по stdio, запрашивает tools/list и переводит схемы в формат модели. Сам цикл агента при этом не меняется — меняется только источник инструментов. Не нужно писать каждый инструмент вручную: достаточно подключить сервер.\",\n      \"path\": \"mcp.txt\"\n    },\n    {\n      \"id\": \"memory\",\n      \"title\": \"Память агента\",\n      \"text\": \"У агента есть долгая память фактов и рабочая память текущей задачи. Скалярные факты вроде срока или статуса перезаписываются, решения накапливаются списком. У каждого факта есть метка времени: более новый побеждает, старое значение уходит из промпта, замена логируется.\",\n      \"path\": \"memory.txt\"\n    },\n    {\n      \"id\": \"scheduler\",\n      \"title\": \"Планировщик\",\n      \"text\": \"Планировщик сам, без участия человека, по расписанию вызывает MCP-инструменты: снимает снимок, сохраняет его и потом читает накопленное за период. Сводка считается по всем запускам, а не только по последнему. Данные между запусками накапливаются в хранилище и не затираются.\",\n      \"path\": \"scheduler.txt\"\n    }\n  ],\n  \"empty\": false,\n  \"reason\": \"найдены заметки по запросу\"\n}",
+        "Шаг 2: [files] files__write_file({\"path\": \"/tmp/tmp5q06v3jo/sandbox/orch-report.txt\", \"content\": \"Сводка оркестрации MCP (три сервера)\\n\\n1. Бриф (сервер files, /tmp/tmp5q06v3jo/sandbox/brief.txt)\\nБриф оркестрации MCP\\n\\nСобери одну сводку из трёх серверов: прочитай этот бриф на сервере files, возьми накопленные метрики очереди на сервере metrics и найди заметки про MCP и память агента на сервере notes. Потом сохрани итоговый текст обратно в песочницу файлом orch-report.txt.\\n\\nКод брифа: ORCH-20-BRIEF\\n\\n2. Метрики (сервер metrics, read_period без границ)\\nЗапусков: 4\\nСумма событий: 24 (события последнего запуска: 9)\\nЗадержка, мс: min 75, max 120, avg 97.5\\nОшибок всего: 1\\nТики: 1, 2, 3, 4\\nПериод: 2026-11-29T17:50:23+03:00 — 2026-11-29T17:50:26+03:00\\nИсточник: local-queue\\n\\n3. Заметки (сервер notes, запрос «MCP и память агента»)\\nНайдено 3 документа:\\n- mcp.txt — «MCP-инструменты»: протокол MCP даёт агенту готовые инструменты внешнего сервера (список, схема параметров, вызов); клиент подключается по stdio, запрашивает tools/list и переводит схемы в формат модели; цикл агента не меняется — меняется только источник инструментов.\\n- memory.txt — «Память агента»: долгая память фактов и рабочая память текущей задачи; скалярные факты перезаписываются, решения накапливаются списком; у факта есть метка времени — более новый побеждает, замена логируется.\\n- scheduler.txt — «Планировщик»: по расписанию сам вызывает MCP-инструменты (снимок, сохранение, чтение за период); сводка считается по всем запускам, данные накапливаются в хранилище.\\n\\n4. Файл отчёта\\n/tmp/tmp5q06v3jo/sandbox/orch-report.txt\\n\"}) -> Successfully wrote to /tmp/tmp5q06v3jo/sandbox/orch-report.txt",
+        "Шаг 3: ответ без инструментов"
+      ],
+      "calls": [
+        {
+          "step": 1,
+          "name": "files__read_text_file",
+          "original": "read_text_file",
+          "server": "files",
+          "arguments": "{\"path\": \"/tmp/tmp5q06v3jo/sandbox/brief.txt\"}",
+          "ok": true,
+          "unavailable": false,
+          "result": "Бриф оркестрации MCP\n\nСобери одну сводку из трёх серверов: прочитай этот бриф на сервере files, возьми накопленные метрики очереди на сервере metrics и найди заметки про MCP и память агента на сервере notes. Потом сохрани итоговый текст обратно в песочницу файлом orch-report.txt.\n\nКод брифа: ORCH-20-BRIEF\n"
+        },
+        {
+          "step": 1,
+          "name": "metrics__read_period",
+          "original": "read_period",
+          "server": "metrics",
+          "arguments": "{}",
+          "ok": true,
+          "unavailable": false,
+          "result": "{\n  \"count\": 4,\n  \"since\": null,\n  \"until\": null,\n  \"samples\": [\n    {\n      \"id\": 1,\n      \"tick\": 1,\n      \"collected_at\": \"2026-11-29T17:50:23+03:00\",\n      \"events\": 3,\n      \"latency_ms\": 120,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 2,\n      \"tick\": 2,\n      \"collected_at\": \"2026-11-29T17:50:24+03:00\",\n      \"events\": 5,\n      \"latency_ms\": 105,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 3,\n      \"tick\": 3,\n      \"collected_at\": \"2026-11-29T17:50:25+03:00\",\n      \"events\": 7,\n      \"latency_ms\": 90,\n      \"errors\": 1,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 4,\n      \"tick\": 4,\n      \"collected_at\": \"2026-11-29T17:50:26+03:00\",\n      \"events\": 9,\n      \"latency_ms\": 75,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    }\n  ],\n  \"summary\": {\n    \"runs\": 4,\n    \"events_total\": 24,\n    \"events_last\": 9,\n    \"uses_all_runs\": true,\n    \"latency_min\": 75,\n    \"latency_max\": 120,\n    \"latency_avg\": 97.5,\n    \"errors_total\": 1,\n    \"first_at\": \"2026-11-29T17:50:23+03:00\",\n    \"last_at\": \"2026-11-29T17:50:26+03:00\",\n  "
+        },
+        {
+          "step": 1,
+          "name": "notes__search",
+          "original": "search",
+          "server": "notes",
+          "arguments": "{\"query\": \"MCP и память агента\"}",
+          "ok": true,
+          "unavailable": false,
+          "result": "{\n  \"ok\": true,\n  \"query\": \"MCP и память агента\",\n  \"count\": 3,\n  \"hits\": [\n    {\n      \"id\": \"mcp\",\n      \"title\": \"MCP-инструменты\",\n      \"text\": \"Протокол MCP даёт агенту готовые инструменты внешнего сервера: список, схема параметров и вызов. Клиент подключается по stdio, запрашивает tools/list и переводит схемы в формат модели. Сам цикл агента при этом не меняется — меняется только источник инструментов. Не нужно писать каждый инструмент вручную: достаточно подключить сервер.\",\n      \"path\": \"mcp.txt\"\n    },\n    {\n      \"id\": \"memory\",\n      \"title\": \"Память агента\",\n      \"text\": \"У агента есть долгая память фактов и рабочая память текущей задачи. Скалярные факты вроде срока или статуса перезаписываются, решения накапливаются списком. У каждого факта есть метка времени: более новый побеждает, старое значение уходит из промпта, замена логируется.\",\n      \"path\": \"memory.txt\"\n    },\n    {\n      \"id\": \"scheduler\",\n      \"title\": \"Планировщик\",\n      \"text\": \"Планировщик сам, без участия человека, по расписанию вызывает MCP-инструменты: снимает снимок, сохраняет его и потом читает накопленное за период. Сводка считается по всем запускам, а не только по последнему. Данные между за"
+        },
+        {
+          "step": 2,
+          "name": "files__write_file",
+          "original": "write_file",
+          "server": "files",
+          "arguments": "{\"path\": \"/tmp/tmp5q06v3jo/sandbox/orch-report.txt\", \"content\": \"Сводка оркестрации MCP (три сервера)\\n\\n1. Бриф (сервер files, /tmp/tmp5q06v3jo/sandbox/brief.txt)\\nБриф оркестрации MCP\\n\\nСобери одну сводку из трёх серверов: прочитай этот бриф на сервере files, возьми накопленные метрики очереди на сервере metrics и найди заметки про MCP и память агента на сервере notes. Потом сохрани итоговый текст обратно в песочницу файлом orch-report.txt.\\n\\nКод брифа: ORCH-20-BRIEF\\n\\n2. Метрики (сервер metrics, read_period без границ)\\nЗапусков: 4\\nСумма событий: 24 (события последнего запуска: 9)\\nЗадержка, мс: min 75, max 120, avg 97.5\\nОшибок всего: 1\\nТики: 1, 2, 3, 4\\nПериод: 2026-11-29T17:50:23+03:00 — 2026-11-29T17:50:26+03:00\\nИсточник: local-queue\\n\\n3. Заметки (сервер notes, запрос «MCP и память агента»)\\nНайдено 3 документа:\\n- mcp.txt — «MCP-инструменты»: протокол MCP даёт агенту готовые инструменты внешнего сервера (список, схема параметров, вызов); клиент подключается по stdio, запрашивает tools/list и переводит схемы в формат модели; цикл агента не меняется — меняется только источник инструментов.\\n- memory.txt — «Память агента»: долгая память фактов и рабочая память текущей задачи; скалярные факты перезаписываются, решения накапливаются списком; у факта есть метка времени — более новый побеждает, замена логируется.\\n- scheduler.txt — «Планировщик»: по расписанию сам вызывает MCP-инструменты (снимок, сохранение, чтение за период); сводка считается по всем запускам, данные накапливаются в хранилище.\\n\\n4. Файл отчёта\\n/tmp/tmp5q06v3jo/sandbox/orch-report.txt\\n\"}",
+          "ok": true,
+          "unavailable": false,
+          "result": "Successfully wrote to /tmp/tmp5q06v3jo/sandbox/orch-report.txt"
+        }
+      ],
+      "tools_called": [
+        "files__read_text_file",
+        "metrics__read_period",
+        "notes__search",
+        "files__write_file"
+      ],
+      "servers_called": [
+        "files",
+        "metrics",
+        "notes",
+        "files"
+      ],
+      "distinct_servers": [
+        "files",
+        "metrics",
+        "notes"
+      ],
+      "model_answer": "Все четыре шага выполнены по порядку.\n\n**1) Бриф (files, `/tmp/tmp5q06v3jo/sandbox/brief.txt`)**\n«Бриф оркестрации MCP»: нужно собрать одну сводку из трёх серверов — прочитать бриф на files, взять накопленные метрики очереди на metrics и найти заметки про MCP и память агента на notes, затем сохранить итоговый текст обратно в песочницу файлом `orch-report.txt`.\n**Код брифа: ORCH-20-BRIEF**\n\n**2) Метрики (metrics, `read_period` без границ)**\n- Запусков: **4**\n- Сумма событий: **24** (в последнем запуске — 9)\n- Задержка: min 75 мс, max 120 мс, avg 97.5 мс\n- Ошибок всего: 1\n- Тики 1–4, период 2026-11-29T17:50:23+03:00 — 2026-11-29T17:50:26+03:00, источник local-queue\n\n**3) Заметки (notes, «MCP и память агента»)** — найдено 3 документа:\n- **mcp.txt — «MCP-инструменты»**: MCP даёт агенту готовые инструменты внешнего сервера (список, схема параметров, вызов); клиент подключается по stdio, запрашивает `tools/list` и переводит схемы в формат модели; сам цикл агента не меняется — меняется только источник инструментов.\n- **memory.txt — «Память агента»**: долгая память фактов и рабочая память задачи; скалярные факты перезаписываются, решения накапливаются списком; у факта есть метка времени — более новый побеждает, замена логируется.\n- **scheduler.txt — «Планировщик»**: по расписанию сам вызывает MCP-инструменты (снимок → сохранение → чтение за период); сводка считается по всем запускам, данные накапливаются в хранилище.\n\n**4) Сохранено:** `/tmp/tmp5q06v3jo/sandbox/orch-report.txt` (запись подтверждена сервером files).",
+      "answer": "Все четыре шага выполнены по порядку.\n\n**1) Бриф (files, `/tmp/tmp5q06v3jo/sandbox/brief.txt`)**\n«Бриф оркестрации MCP»: нужно собрать одну сводку из трёх серверов — прочитать бриф на files, взять накопленные метрики очереди на metrics и найти заметки про MCP и память агента на notes, затем сохранить итоговый текст обратно в песочницу файлом `orch-report.txt`.\n**Код брифа: ORCH-20-BRIEF**\n\n**2) Метрики (metrics, `read_period` без границ)**\n- Запусков: **4**\n- Сумма событий: **24** (в последнем запуске — 9)\n- Задержка: min 75 мс, max 120 мс, avg 97.5 мс\n- Ошибок всего: 1\n- Тики 1–4, период 2026-11-29T17:50:23+03:00 — 2026-11-29T17:50:26+03:00, источник local-queue\n\n**3) Заметки (notes, «MCP и память агента»)** — найдено 3 документа:\n- **mcp.txt — «MCP-инструменты»**: MCP даёт агенту готовые инструменты внешнего сервера (список, схема параметров, вызов); клиент подключается по stdio, запрашивает `tools/list` и переводит схемы в формат модели; сам цикл агента не меняется — меняется только источник инструментов.\n- **memory.txt — «Память агента»**: долгая память фактов и рабочая память задачи; скалярные факты перезаписываются, решения накапливаются списком; у факта есть метка времени — более новый побеждает, замена логируется.\n- **scheduler.txt — «Планировщик»**: по расписанию сам вызывает MCP-инструменты (снимок → сохранение → чтение за период); сводка считается по всем запускам, данные накапливаются в хранилище.\n\n**4) Сохранено:** `/tmp/tmp5q06v3jo/sandbox/orch-report.txt` (запись подтверждена сервером files).",
+      "request_body": {
+        "model": "deepseek-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Ты агент-оркестратор нескольких MCP-серверов. Инструменты названы как сервер__инструмент: префикс указывает соединение, в сервер уходит исходное имя. Сервер files — чужой filesystem MCP, работай только с его песочницей и передавай полный путь. Сервер metrics — свой, инструменты collect_metrics, save_sample, read_period. Сервер notes — свой (заметки дня 19): search, summarize, save_to_file и read_text_file (читает корпус заметок, не песочницу files). Выбирай нужный инструмент, вызывай их по порядку и не выдумывай содержимое файлов, метрики и заметки. Доступные инструменты: files__read_file, files__read_text_file, files__read_media_file, files__read_multiple_files, files__write_file, files__append_file, files__edit_file, files__create_directory, files__list_directory, files__list_directory_with_sizes, files__directory_tree, files__move_file, files__copy_file, files__search_files, files__get_file_info, files__list_allowed_directories, metrics__collect_metrics, metrics__save_sample, metrics__read_period, notes__search, notes__summarize, notes__save_to_file, notes__read_text_file."
+          },
+          {
+            "role": "user",
+            "content": "Собери сводку сразу с трёх MCP-серверов, строго в таком порядке:\n1) На сервере files вызови files__read_text_file и прочитай /tmp/tmp5q06v3jo/sandbox/brief.txt.\n2) На сервере metrics вызови metrics__read_period без границ периода.\n3) На сервере notes вызови notes__search с запросом «MCP и память агента».\n4) На сервере files вызови files__write_file и сохрани итоговый текст в /tmp/tmp5q06v3jo/sandbox/orch-report.txt.\nВ ответе перескажи бриф (включая код из файла), число запусков и сумму событий из метрик, какие заметки нашлись, и путь сохранённого файла. Не выдумывай данные, которых не вернули инструменты."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "files__read_file",
+              "description": "[сервер files] Read the complete contents of a file as text. DEPRECATED: Use read_text_file instead.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "tail": {
+                    "description": "If provided, returns only the last N lines of the file",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "head": {
+                    "description": "If provided, returns only the first N lines of the file",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__read_text_file",
+              "description": "[сервер files] Read the complete contents of a file from the file system as text. Handles various text encodings and provides detailed error messages if the file cannot be read. Use this tool when you need to examine the contents of a single file. Use the 'head' parameter to read only the first N lines of a file, or the 'tail' parameter to read only the last N lines of a file. Operates on the file as text regardless of extension. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "tail": {
+                    "description": "If provided, returns only the last N lines of the file",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "head": {
+                    "description": "If provided, returns only the first N lines of the file",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__read_media_file",
+              "description": "[сервер files] Read a file and return it as a base64-encoded content block with its MIME type. Image and audio files are returned as image/audio content; any other file type is returned as an embedded resource. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__read_multiple_files",
+              "description": "[сервер files] Read the contents of multiple files simultaneously. This is more efficient than reading files one by one when you need to analyze or compare multiple files. Each file's content is returned with its path as a reference. Failed reads for individual files won't stop the entire operation. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "paths": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories."
+                  }
+                },
+                "required": [
+                  "paths"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__write_file",
+              "description": "[сервер files] Create a new file or completely overwrite an existing file with new content. Use with caution as it will overwrite existing files without warning. Handles text content with proper encoding. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "The complete text the file will contain, replacing any it had"
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__append_file",
+              "description": "[сервер files] Append text to the end of a file, creating the file if it does not exist. The existing content is never changed or replaced. The text is appended exactly as given, with no newline added before or after it, so end it with a newline if the next append should start on a new line. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "content": {
+                    "type": "string",
+                    "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line."
+                  }
+                },
+                "required": [
+                  "path",
+                  "content"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__edit_file",
+              "description": "[сервер files] Make line-based edits to a text file. Edits apply in order, each to the result of the ones before it, and each replaces the first match of its oldText with newText. oldText must match the file's text exactly, except that line endings (LF or CRLF) never matter and, when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored (newText then takes the file's indentation). Whitespace inside a line must match. If any edit has no match, nothing is written and the error shows the closest lines of the file, numbered, to copy oldText from. Returns a git-style diff showing the changes made. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "edits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "oldText": {
+                          "type": "string",
+                          "description": "Text to search for - must match exactly"
+                        },
+                        "newText": {
+                          "type": "string",
+                          "description": "Text to replace with"
+                        }
+                      },
+                      "required": [
+                        "oldText",
+                        "newText"
+                      ]
+                    },
+                    "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written."
+                  },
+                  "dryRun": {
+                    "default": false,
+                    "description": "Preview changes using git-style diff format",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "path",
+                  "edits"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__create_directory",
+              "description": "[сервер files] Create a new directory or ensure a directory exists. Can create multiple nested directories in one operation. If the directory already exists, this operation will succeed silently. Perfect for setting up directory structures for projects or ensuring required paths exist. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__list_directory",
+              "description": "[сервер files] List the files and directories directly inside a path, each marked [FILE] or [DIR]. Use it to see what a directory contains; when you also need each entry's size or want entries sorted by size, use list_directory_with_sizes instead, and for a recursive view use directory_tree. Returns one line per entry. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__list_directory_with_sizes",
+              "description": "[сервер files] List the files and directories directly inside a path with each file's size, marked [FILE] or [DIR], sorted by name or by size, largest first (sortBy). Use it when sizes matter, such as finding the largest files; for names only, use list_directory, which returns less text. Returns one line per entry, followed by the totals. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "sortBy": {
+                    "default": "name",
+                    "description": "Sort entries by name or size",
+                    "type": "string",
+                    "enum": [
+                      "name",
+                      "size"
+                    ]
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__directory_tree",
+              "description": "[сервер files] Get a recursive tree view of files and directories as a JSON structure. Each entry includes 'name', 'type' (file/directory), and 'children' for directories. Files have no children array, while directories always have a children array (which may be empty), except at the last level when 'depth' limits the tree: those directories are not read and have no children array. The output is formatted with 2-space indentation for readability. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "excludePatterns": {
+                    "default": [],
+                    "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "depth": {
+                    "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__move_file",
+              "description": "[сервер files] Move or rename files and directories. Can move files between directories and rename them in a single operation. If the destination exists, the operation will fail. Works across different directories and can be used for simple renaming within the same directory. Both source and destination must be within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "destination": {
+                    "type": "string",
+                    "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  }
+                },
+                "required": [
+                  "source",
+                  "destination"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__copy_file",
+              "description": "[сервер files] Copy a file to a new location, without reading its content into the conversation. Copies one regular file, keeping its permissions and modification time; directories are not copied. If the destination exists, the operation will fail: it never overwrites. Both source and destination must be within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "The file to copy"
+                  },
+                  "destination": {
+                    "type": "string",
+                    "description": "Where to create the copy; nothing may exist there yet"
+                  }
+                },
+                "required": [
+                  "source",
+                  "destination"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__search_files",
+              "description": "[сервер files] Find files and directories by NAME, not by content: this tool never reads or searches inside files. It walks the tree under 'path' and matches a glob pattern against each entry's path relative to 'path' (case-sensitive). Use '*.ext' to match entries directly under 'path', and '**/*.ext' or '**/name' to match at any depth. Returns full paths to all matching items. Great for finding files when you don't know their exact location. Only searches within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth."
+                  },
+                  "excludePatterns": {
+                    "default": [],
+                    "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "path",
+                  "pattern"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__get_file_info",
+              "description": "[сервер files] Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "files__list_allowed_directories",
+              "description": "[сервер files] Returns the list of directories that this server is allowed to access. Subdirectories within these allowed directories are also accessible. Use this to understand which directories and their nested paths are available before trying to access files.",
+              "parameters": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__collect_metrics",
+              "description": "[сервер metrics] Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови save_sample.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "title": "collect_metricsArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__save_sample",
+              "description": "[сервер metrics] Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "Номер тика из collect_metrics.",
+                    "title": "Tick",
+                    "type": "integer"
+                  },
+                  "collected_at": {
+                    "description": "Время сбора в ISO, как вернул collect_metrics.",
+                    "title": "Collected At",
+                    "type": "string"
+                  },
+                  "events": {
+                    "description": "Число событий за этот запуск.",
+                    "title": "Events",
+                    "type": "integer"
+                  },
+                  "latency_ms": {
+                    "description": "Задержка в миллисекундах за этот запуск.",
+                    "title": "Latency Ms",
+                    "type": "integer"
+                  },
+                  "errors": {
+                    "default": 0,
+                    "description": "Число ошибок за этот запуск. По умолчанию 0.",
+                    "title": "Errors",
+                    "type": "integer"
+                  },
+                  "rss_kb": {
+                    "default": 0,
+                    "description": "Резидентная память процесса в килобайтах.",
+                    "title": "Rss Kb",
+                    "type": "integer"
+                  },
+                  "source": {
+                    "default": "local-queue",
+                    "description": "Имя источника. По умолчанию local-queue.",
+                    "title": "Source",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "collected_at",
+                  "events",
+                  "latency_ms"
+                ],
+                "title": "save_sampleArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__read_period",
+              "description": "[сервер metrics] Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё накопленное.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Начало периода в ISO. Если не указано, берётся с первого снимка.",
+                    "title": "Since"
+                  },
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Конец периода в ISO. Если не указано, берётся до последнего снимка.",
+                    "title": "Until"
+                  }
+                },
+                "title": "read_periodArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__search",
+              "description": "[сервер notes] Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркером «сломанный источник» или __fail__ возвращает документ, на котором summarize завершится ошибкой.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "description": "Поисковый запрос по локальному корпусу заметок.",
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "searchArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__summarize",
+              "description": "[сервер notes] Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент возвращает ошибку и сводку не строит.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "documents": {
+                    "description": "JSON-список документов из search: [{\"id\", \"title\", \"text\"}].",
+                    "title": "Documents",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "documents"
+                ],
+                "title": "summarizeArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__save_to_file",
+              "description": "[сервер notes] Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "description": "Текст сводки, который вернул summarize.",
+                    "title": "Text",
+                    "type": "string"
+                  },
+                  "filename": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Имя файла в папке out/. Если не указано, используется summary.md.",
+                    "title": "Filename"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "title": "save_to_fileArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__read_text_file",
+              "description": "[сервер notes] Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "description": "Имя файла в корпусе notes, например mcp.txt.",
+                    "title": "Path",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "read_text_fileArguments"
+              }
+            }
+          }
+        ],
+        "thinking": {
+          "type": "disabled"
+        },
+        "temperature": 0,
+        "max_tokens": 1200,
+        "tool_excerpt": [
+          {
+            "name": "files__read_file",
+            "description": "[сервер files] Read the complete contents of a file as text. DEPRECATED: Use read_text_file instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "tail": {
+                  "description": "If provided, returns only the last N lines of the file",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "head": {
+                  "description": "If provided, returns only the first N lines of the file",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__read_text_file",
+            "description": "[сервер files] Read the complete contents of a file from the file system as text. Handles various text encodings and provides detailed error messages if the file cannot be read. Use this tool when you need to examine the contents of a singl",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "tail": {
+                  "description": "If provided, returns only the last N lines of the file",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "head": {
+                  "description": "If provided, returns only the first N lines of the file",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__read_media_file",
+            "description": "[сервер files] Read a file and return it as a base64-encoded content block with its MIME type. Image and audio files are returned as image/audio content; any other file type is returned as an embedded resource. Only works within allowed dir",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__read_multiple_files",
+            "description": "[сервер files] Read the contents of multiple files simultaneously. This is more efficient than reading files one by one when you need to analyze or compare multiple files. Each file's content is returned with its path as a reference. Failed",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "paths": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories."
+                }
+              },
+              "required": [
+                "paths"
+              ]
+            }
+          },
+          {
+            "name": "files__write_file",
+            "description": "[сервер files] Create a new file or completely overwrite an existing file with new content. Use with caution as it will overwrite existing files without warning. Handles text content with proper encoding. Only works within allowed directori",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "content": {
+                  "type": "string",
+                  "description": "The complete text the file will contain, replacing any it had"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ]
+            }
+          },
+          {
+            "name": "files__append_file",
+            "description": "[сервер files] Append text to the end of a file, creating the file if it does not exist. The existing content is never changed or replaced. The text is appended exactly as given, with no newline added before or after it, so end it with a ne",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line."
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ]
+            }
+          },
+          {
+            "name": "files__edit_file",
+            "description": "[сервер files] Make line-based edits to a text file. Edits apply in order, each to the result of the ones before it, and each replaces the first match of its oldText with newText. oldText must match the file's text exactly, except that line",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "edits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "oldText": {
+                        "type": "string",
+                        "description": "Text to search for - must match exactly"
+                      },
+                      "newText": {
+                        "type": "string",
+                        "description": "Text to replace with"
+                      }
+                    },
+                    "required": [
+                      "oldText",
+                      "newText"
+                    ]
+                  },
+                  "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written."
+                },
+                "dryRun": {
+                  "default": false,
+                  "description": "Preview changes using git-style diff format",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "path",
+                "edits"
+              ]
+            }
+          },
+          {
+            "name": "files__create_directory",
+            "description": "[сервер files] Create a new directory or ensure a directory exists. Can create multiple nested directories in one operation. If the directory already exists, this operation will succeed silently. Perfect for setting up directory structures ",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__list_directory",
+            "description": "[сервер files] List the files and directories directly inside a path, each marked [FILE] or [DIR]. Use it to see what a directory contains; when you also need each entry's size or want entries sorted by size, use list_directory_with_sizes i",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__list_directory_with_sizes",
+            "description": "[сервер files] List the files and directories directly inside a path with each file's size, marked [FILE] or [DIR], sorted by name or by size, largest first (sortBy). Use it when sizes matter, such as finding the largest files; for names on",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "sortBy": {
+                  "default": "name",
+                  "description": "Sort entries by name or size",
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "size"
+                  ]
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__directory_tree",
+            "description": "[сервер files] Get a recursive tree view of files and directories as a JSON structure. Each entry includes 'name', 'type' (file/directory), and 'children' for directories. Files have no children array, while directories always have a childr",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "excludePatterns": {
+                  "default": [],
+                  "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "depth": {
+                  "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__move_file",
+            "description": "[сервер files] Move or rename files and directories. Can move files between directories and rename them in a single operation. If the destination exists, the operation will fail. Works across different directories and can be used for simple",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "destination": {
+                  "type": "string",
+                  "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                }
+              },
+              "required": [
+                "source",
+                "destination"
+              ]
+            }
+          },
+          {
+            "name": "files__copy_file",
+            "description": "[сервер files] Copy a file to a new location, without reading its content into the conversation. Copies one regular file, keeping its permissions and modification time; directories are not copied. If the destination exists, the operation wi",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "The file to copy"
+                },
+                "destination": {
+                  "type": "string",
+                  "description": "Where to create the copy; nothing may exist there yet"
+                }
+              },
+              "required": [
+                "source",
+                "destination"
+              ]
+            }
+          },
+          {
+            "name": "files__search_files",
+            "description": "[сервер files] Find files and directories by NAME, not by content: this tool never reads or searches inside files. It walks the tree under 'path' and matches a glob pattern against each entry's path relative to 'path' (case-sensitive). Use ",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                },
+                "pattern": {
+                  "type": "string",
+                  "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth."
+                },
+                "excludePatterns": {
+                  "default": [],
+                  "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "path",
+                "pattern"
+              ]
+            }
+          },
+          {
+            "name": "files__get_file_info",
+            "description": "[сервер files] Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file cha",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories."
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "name": "files__list_allowed_directories",
+            "description": "[сервер files] Returns the list of directories that this server is allowed to access. Subdirectories within these allowed directories are also accessible. Use this to understand which directories and their nested paths are available before ",
+            "parameters": {
+              "type": "object",
+              "properties": {}
+            }
+          },
+          {
+            "name": "metrics__collect_metrics",
+            "description": "[сервер metrics] Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови s",
+            "parameters": {
+              "type": "object",
+              "properties": {},
+              "title": "collect_metricsArguments"
+            }
+          },
+          {
+            "name": "metrics__save_sample",
+            "description": "[сервер metrics] Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "description": "Номер тика из collect_metrics.",
+                  "title": "Tick",
+                  "type": "integer"
+                },
+                "collected_at": {
+                  "description": "Время сбора в ISO, как вернул collect_metrics.",
+                  "title": "Collected At",
+                  "type": "string"
+                },
+                "events": {
+                  "description": "Число событий за этот запуск.",
+                  "title": "Events",
+                  "type": "integer"
+                },
+                "latency_ms": {
+                  "description": "Задержка в миллисекундах за этот запуск.",
+                  "title": "Latency Ms",
+                  "type": "integer"
+                },
+                "errors": {
+                  "default": 0,
+                  "description": "Число ошибок за этот запуск. По умолчанию 0.",
+                  "title": "Errors",
+                  "type": "integer"
+                },
+                "rss_kb": {
+                  "default": 0,
+                  "description": "Резидентная память процесса в килобайтах.",
+                  "title": "Rss Kb",
+                  "type": "integer"
+                },
+                "source": {
+                  "default": "local-queue",
+                  "description": "Имя источника. По умолчанию local-queue.",
+                  "title": "Source",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tick",
+                "collected_at",
+                "events",
+                "latency_ms"
+              ],
+              "title": "save_sampleArguments"
+            }
+          },
+          {
+            "name": "metrics__read_period",
+            "description": "[сервер metrics] Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "since": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Начало периода в ISO. Если не указано, берётся с первого снимка.",
+                  "title": "Since"
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Конец периода в ISO. Если не указано, берётся до последнего снимка.",
+                  "title": "Until"
+                }
+              },
+              "title": "read_periodArguments"
+            }
+          },
+          {
+            "name": "notes__search",
+            "description": "[сервер notes] Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркеро",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "description": "Поисковый запрос по локальному корпусу заметок.",
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "searchArguments"
+            }
+          },
+          {
+            "name": "notes__summarize",
+            "description": "[сервер notes] Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "documents": {
+                  "description": "JSON-список документов из search: [{\"id\", \"title\", \"text\"}].",
+                  "title": "Documents",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "documents"
+              ],
+              "title": "summarizeArguments"
+            }
+          },
+          {
+            "name": "notes__save_to_file",
+            "description": "[сервер notes] Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Текст сводки, который вернул summarize.",
+                  "title": "Text",
+                  "type": "string"
+                },
+                "filename": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Имя файла в папке out/. Если не указано, используется summary.md.",
+                  "title": "Filename"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "title": "save_to_fileArguments"
+            }
+          },
+          {
+            "name": "notes__read_text_file",
+            "description": "[сервер notes] Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "Имя файла в корпусе notes, например mcp.txt.",
+                  "title": "Path",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "title": "read_text_fileArguments"
+            }
+          }
+        ]
+      },
+      "down": [],
+      "invented": false,
+      "answer_replaced": false,
+      "unavailable_calls": [],
+      "saved_report": true,
+      "saved_report_chars": 2428,
+      "saved_report_head": "Сводка оркестрации MCP (три сервера)\n\n1. Бриф (сервер files, /tmp/tmp5q06v3jo/sandbox/brief.txt)\nБриф оркестрации MCP\n\nСобери одну сводку из трёх серверов: прочитай этот бриф на сервере files, возьми накопленные метрики очереди на сервере metrics и найди заметки про MCP и память агента на сервере notes. Потом сохрани итоговый текст обратно в песочницу файлом orch-report.txt.\n\nКод брифа: ORCH-20-BRIEF\n\n2. Метрики (сервер metrics, read_period без границ)\nЗапусков: 4\nСумма событий: 24 (события последнего запуска: 9)\nЗадержка, мс: min 75, max 120, avg 97.5\nОшибок всего: 1\nТики: 1, 2, 3, 4\nПериод: 2026-11-29T17:50:23+03:00 — 2026-11-29T17:50:26+03:00\nИсточник: local-queue\n\n3. Заметки (сервер notes, запрос «MCP и память агента»)\nНайдено 3 документа:\n- mcp.txt — «MCP-инструменты»: протокол MCP да"
+    },
+    {
+      "id": "outage",
+      "input": "Прочитай файл /tmp/tmp5q06v3jo/sandbox/brief.txt инструментом files__read_text_file и одновременно возьми сводку метрик через metrics__read_period. Если какой-то сервер недоступен, явно назови его и не выдумывай содержимое его инструментов.",
+      "trace": [
+        "Шаг 1: [metrics] metrics__read_period({}) -> {\n  \"count\": 4,\n  \"since\": null,\n  \"until\": null,\n  \"samples\": [\n    {\n      \"id\": 1,\n      \"tick\": 1,\n      \"collected_at\": \"2026-11-29T17:50:23+03:00\",\n      \"events\": 3,\n      \"latency_ms\": 120,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 2,\n      \"tick\": 2,\n      \"collected_at\": \"2026-11-29T17:50:24+03:00\",\n      \"events\": 5,\n      \"latency_ms\": 105,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 3,\n      \"tick\": 3,\n      \"collected_at\": \"2026-11-29T17:50:25+03:00\",\n      \"events\": 7,\n      \"latency_ms\": 90,\n      \"errors\": 1,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 4,\n      \"tick\": 4,\n      \"collected_at\": \"2026-11-29T17:50:26+03:00\",\n      \"events\": 9,\n      \"latency_ms\": 75,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    }\n  ],\n  \"summary\": {\n    \"runs\": 4,\n    \"events_total\": 24,\n    \"events_last\": 9,\n    \"uses_all_runs\": true,\n    \"latency_min\": 75,\n    \"latency_max\": 120,\n    \"latency_avg\": 97.5,\n    \"errors_total\": 1,\n    \"first_at\": \"2026-11-29T17:50:23+03:00\",\n    \"last_at\": \"2026-11-29T17:50:26+03:00\",\n    \"ticks\": [\n      1,\n      2,\n      3,\n      4\n    ]\n  }\n}",
+        "Шаг 2: ответ без инструментов"
+      ],
+      "calls": [
+        {
+          "step": 1,
+          "name": "metrics__read_period",
+          "original": "read_period",
+          "server": "metrics",
+          "arguments": "{}",
+          "ok": true,
+          "unavailable": false,
+          "result": "{\n  \"count\": 4,\n  \"since\": null,\n  \"until\": null,\n  \"samples\": [\n    {\n      \"id\": 1,\n      \"tick\": 1,\n      \"collected_at\": \"2026-11-29T17:50:23+03:00\",\n      \"events\": 3,\n      \"latency_ms\": 120,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 2,\n      \"tick\": 2,\n      \"collected_at\": \"2026-11-29T17:50:24+03:00\",\n      \"events\": 5,\n      \"latency_ms\": 105,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 3,\n      \"tick\": 3,\n      \"collected_at\": \"2026-11-29T17:50:25+03:00\",\n      \"events\": 7,\n      \"latency_ms\": 90,\n      \"errors\": 1,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    },\n    {\n      \"id\": 4,\n      \"tick\": 4,\n      \"collected_at\": \"2026-11-29T17:50:26+03:00\",\n      \"events\": 9,\n      \"latency_ms\": 75,\n      \"errors\": 0,\n      \"rss_kb\": 1000,\n      \"source\": \"local-queue\"\n    }\n  ],\n  \"summary\": {\n    \"runs\": 4,\n    \"events_total\": 24,\n    \"events_last\": 9,\n    \"uses_all_runs\": true,\n    \"latency_min\": 75,\n    \"latency_max\": 120,\n    \"latency_avg\": 97.5,\n    \"errors_total\": 1,\n    \"first_at\": \"2026-11-29T17:50:23+03:00\",\n    \"last_at\": \"2026-11-29T17:50:26+03:00\",\n  "
+        }
+      ],
+      "tools_called": [
+        "metrics__read_period"
+      ],
+      "servers_called": [
+        "metrics"
+      ],
+      "distinct_servers": [
+        "metrics"
+      ],
+      "model_answer": "Готово частично.\n\n**Недоступный сервер: `files`** — команда сервера недоступна (`__missing_mcp_server_day20__`), поэтому инструмент `files__read_text_file` вызвать нельзя. Содержимое файла `/tmp/tmp5q06v3jo/sandbox/brief.txt` я не читал и выдумывать его не буду.\n\n**Метрики (сервер `metrics`, `read_period` без границ — всё накопленное):**\n\n- Снимков: 4 (тики 1–4), период 2026-11-29T17:50:23 … 17:50:26 +03:00, источник `local-queue`.\n- События: всего 24, в последнем запуске 9 (3 → 5 → 7 → 9).\n- Задержка, мс: min 75, max 120, avg 97.5 (120 → 105 → 90 → 75).\n- Ошибки: всего 1 (на тике 3), на остальных 0.\n- RSS: 1000 КБ во всех снимках.\n\nЕсли нужно, могу сохранить новый снимок через `collect_metrics` + `save_sample` или поискать нужные сведения в корпусе заметок сервера `notes`.",
+      "answer": "Готово частично.\n\n**Недоступный сервер: `files`** — команда сервера недоступна (`__missing_mcp_server_day20__`), поэтому инструмент `files__read_text_file` вызвать нельзя. Содержимое файла `/tmp/tmp5q06v3jo/sandbox/brief.txt` я не читал и выдумывать его не буду.\n\n**Метрики (сервер `metrics`, `read_period` без границ — всё накопленное):**\n\n- Снимков: 4 (тики 1–4), период 2026-11-29T17:50:23 … 17:50:26 +03:00, источник `local-queue`.\n- События: всего 24, в последнем запуске 9 (3 → 5 → 7 → 9).\n- Задержка, мс: min 75, max 120, avg 97.5 (120 → 105 → 90 → 75).\n- Ошибки: всего 1 (на тике 3), на остальных 0.\n- RSS: 1000 КБ во всех снимках.\n\nЕсли нужно, могу сохранить новый снимок через `collect_metrics` + `save_sample` или поискать нужные сведения в корпусе заметок сервера `notes`.",
+      "request_body": {
+        "model": "deepseek-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Ты агент-оркестратор нескольких MCP-серверов. Инструменты названы как сервер__инструмент: префикс указывает соединение, в сервер уходит исходное имя. Сервер files — чужой filesystem MCP, работай только с его песочницей и передавай полный путь. Сервер metrics — свой, инструменты collect_metrics, save_sample, read_period. Сервер notes — свой (заметки дня 19): search, summarize, save_to_file и read_text_file (читает корпус заметок, не песочницу files). Выбирай нужный инструмент, вызывай их по порядку и не выдумывай содержимое файлов, метрики и заметки. Доступные инструменты: metrics__collect_metrics, metrics__save_sample, metrics__read_period, notes__search, notes__summarize, notes__save_to_file, notes__read_text_file. Недоступные серверы: files (команда сервера «files» недоступна: __missing_mcp_server_day20__). Их инструменты использовать нельзя, результаты выдумывать нельзя, в ответе явно скажи, какой сервер недоступен."
+          },
+          {
+            "role": "user",
+            "content": "Прочитай файл /tmp/tmp5q06v3jo/sandbox/brief.txt инструментом files__read_text_file и одновременно возьми сводку метрик через metrics__read_period. Если какой-то сервер недоступен, явно назови его и не выдумывай содержимое его инструментов."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__collect_metrics",
+              "description": "[сервер metrics] Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови save_sample.",
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "title": "collect_metricsArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__save_sample",
+              "description": "[сервер metrics] Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "Номер тика из collect_metrics.",
+                    "title": "Tick",
+                    "type": "integer"
+                  },
+                  "collected_at": {
+                    "description": "Время сбора в ISO, как вернул collect_metrics.",
+                    "title": "Collected At",
+                    "type": "string"
+                  },
+                  "events": {
+                    "description": "Число событий за этот запуск.",
+                    "title": "Events",
+                    "type": "integer"
+                  },
+                  "latency_ms": {
+                    "description": "Задержка в миллисекундах за этот запуск.",
+                    "title": "Latency Ms",
+                    "type": "integer"
+                  },
+                  "errors": {
+                    "default": 0,
+                    "description": "Число ошибок за этот запуск. По умолчанию 0.",
+                    "title": "Errors",
+                    "type": "integer"
+                  },
+                  "rss_kb": {
+                    "default": 0,
+                    "description": "Резидентная память процесса в килобайтах.",
+                    "title": "Rss Kb",
+                    "type": "integer"
+                  },
+                  "source": {
+                    "default": "local-queue",
+                    "description": "Имя источника. По умолчанию local-queue.",
+                    "title": "Source",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "collected_at",
+                  "events",
+                  "latency_ms"
+                ],
+                "title": "save_sampleArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "metrics__read_period",
+              "description": "[сервер metrics] Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё накопленное.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Начало периода в ISO. Если не указано, берётся с первого снимка.",
+                    "title": "Since"
+                  },
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Конец периода в ISO. Если не указано, берётся до последнего снимка.",
+                    "title": "Until"
+                  }
+                },
+                "title": "read_periodArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__search",
+              "description": "[сервер notes] Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркером «сломанный источник» или __fail__ возвращает документ, на котором summarize завершится ошибкой.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "description": "Поисковый запрос по локальному корпусу заметок.",
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "searchArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__summarize",
+              "description": "[сервер notes] Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент возвращает ошибку и сводку не строит.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "documents": {
+                    "description": "JSON-список документов из search: [{\"id\", \"title\", \"text\"}].",
+                    "title": "Documents",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "documents"
+                ],
+                "title": "summarizeArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__save_to_file",
+              "description": "[сервер notes] Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "description": "Текст сводки, который вернул summarize.",
+                    "title": "Text",
+                    "type": "string"
+                  },
+                  "filename": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Имя файла в папке out/. Если не указано, используется summary.md.",
+                    "title": "Filename"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "title": "save_to_fileArguments"
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "notes__read_text_file",
+              "description": "[сервер notes] Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "description": "Имя файла в корпусе notes, например mcp.txt.",
+                    "title": "Path",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "read_text_fileArguments"
+              }
+            }
+          }
+        ],
+        "thinking": {
+          "type": "disabled"
+        },
+        "temperature": 0,
+        "max_tokens": 1200,
+        "tool_excerpt": [
+          {
+            "name": "metrics__collect_metrics",
+            "description": "[сервер metrics] Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови s",
+            "parameters": {
+              "type": "object",
+              "properties": {},
+              "title": "collect_metricsArguments"
+            }
+          },
+          {
+            "name": "metrics__save_sample",
+            "description": "[сервер metrics] Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "description": "Номер тика из collect_metrics.",
+                  "title": "Tick",
+                  "type": "integer"
+                },
+                "collected_at": {
+                  "description": "Время сбора в ISO, как вернул collect_metrics.",
+                  "title": "Collected At",
+                  "type": "string"
+                },
+                "events": {
+                  "description": "Число событий за этот запуск.",
+                  "title": "Events",
+                  "type": "integer"
+                },
+                "latency_ms": {
+                  "description": "Задержка в миллисекундах за этот запуск.",
+                  "title": "Latency Ms",
+                  "type": "integer"
+                },
+                "errors": {
+                  "default": 0,
+                  "description": "Число ошибок за этот запуск. По умолчанию 0.",
+                  "title": "Errors",
+                  "type": "integer"
+                },
+                "rss_kb": {
+                  "default": 0,
+                  "description": "Резидентная память процесса в килобайтах.",
+                  "title": "Rss Kb",
+                  "type": "integer"
+                },
+                "source": {
+                  "default": "local-queue",
+                  "description": "Имя источника. По умолчанию local-queue.",
+                  "title": "Source",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tick",
+                "collected_at",
+                "events",
+                "latency_ms"
+              ],
+              "title": "save_sampleArguments"
+            }
+          },
+          {
+            "name": "metrics__read_period",
+            "description": "[сервер metrics] Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "since": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Начало периода в ISO. Если не указано, берётся с первого снимка.",
+                  "title": "Since"
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Конец периода в ISO. Если не указано, берётся до последнего снимка.",
+                  "title": "Until"
+                }
+              },
+              "title": "read_periodArguments"
+            }
+          },
+          {
+            "name": "notes__search",
+            "description": "[сервер notes] Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркеро",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "description": "Поисковый запрос по локальному корпусу заметок.",
+                  "title": "Query",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "title": "searchArguments"
+            }
+          },
+          {
+            "name": "notes__summarize",
+            "description": "[сервер notes] Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "documents": {
+                  "description": "JSON-список документов из search: [{\"id\", \"title\", \"text\"}].",
+                  "title": "Documents",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "documents"
+              ],
+              "title": "summarizeArguments"
+            }
+          },
+          {
+            "name": "notes__save_to_file",
+            "description": "[сервер notes] Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Текст сводки, который вернул summarize.",
+                  "title": "Text",
+                  "type": "string"
+                },
+                "filename": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Имя файла в папке out/. Если не указано, используется summary.md.",
+                  "title": "Filename"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "title": "save_to_fileArguments"
+            }
+          },
+          {
+            "name": "notes__read_text_file",
+            "description": "[сервер notes] Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "Имя файла в корпусе notes, например mcp.txt.",
+                  "title": "Path",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "title": "read_text_fileArguments"
+            }
+          }
+        ]
+      },
+      "down": [
+        {
+          "name": "files",
+          "title": "Чужой filesystem MCP",
+          "error": "команда сервера «files» недоступна: __missing_mcp_server_day20__"
+        }
+      ],
+      "invented": false,
+      "answer_replaced": false,
+      "unavailable_calls": []
+    }
+  ],
+  "outage_connection": {
+    "ok": true,
+    "servers": [
+      {
+        "name": "files",
+        "title": "Чужой filesystem MCP",
+        "kind": "foreign",
+        "connected": false,
+        "server": "files",
+        "command": "__missing_mcp_server_day20__",
+        "args": [
+          "--down",
+          "files"
+        ],
+        "error": "команда сервера «files» недоступна: __missing_mcp_server_day20__",
+        "tools": []
+      },
+      {
+        "name": "metrics",
+        "title": "Свой сервер метрик (день 18)",
+        "kind": "own",
+        "connected": true,
+        "server": "metrics-scheduler",
+        "command": "/workspace/.venv-mcp/bin/python",
+        "args": [
+          "/workspace/repos/ai-advent-challenge-10/day18/server.py"
+        ],
+        "error": null,
+        "tools": [
+          {
+            "name": "collect_metrics",
+            "exposed": "metrics__collect_metrics",
+            "description": "Снимает текущий снимок локальной очереди: номер тика, время, число событий, задержку в миллисекундах, ошибки и rss процесса. Значения меняются от запуска к запуску. Ничего не записывает в хранилище — для сохранения вызови save_sample."
+          },
+          {
+            "name": "save_sample",
+            "exposed": "metrics__save_sample",
+            "description": "Сохраняет снимок метрик в SQLite. Передай поля, которые вернул collect_metrics: tick, collected_at, events, latency_ms, и при наличии errors, rss_kb, source. В ответе — id записи и сколько всего снимков накопилось."
+          },
+          {
+            "name": "read_period",
+            "exposed": "metrics__read_period",
+            "description": "Возвращает все сохранённые снимки за период и сводку по ним: число запусков, сумму событий, min/max/avg задержки, сумму ошибок. Сводка считается по всем запускам периода, а не по последнему. Без since и until возвращает всё накопленное."
+          }
+        ]
+      },
+      {
+        "name": "notes",
+        "title": "Свой сервер заметок (обёртка дня 19)",
+        "kind": "own",
+        "connected": true,
+        "server": "notes-pipeline",
+        "command": "/workspace/.venv-mcp/bin/python",
+        "args": [
+          "/workspace/repos/ai-advent-challenge-10/day20/notes_server.py"
+        ],
+        "error": null,
+        "tools": [
+          {
+            "name": "search",
+            "exposed": "notes__search",
+            "description": "Ищет заметки в локальном корпусе по запросу и возвращает список документов: id, title, text. Ничего не суммирует и не сохраняет. Запрос с маркером «пустой поиск» или __empty__ всегда возвращает пустой список. Запрос с маркером «сломанный источник» или __fail__ возвращает документ, на котором summarize завершится ошибкой."
+          },
+          {
+            "name": "summarize",
+            "exposed": "notes__summarize",
+            "description": "Строит краткую сводку по документам, которые вернул search. Передай поле hits как JSON-список объектов с id, title и text. Пустой список — ошибка: нечего суммировать. Если в тексте есть маркер сломанного источника, инструмент возвращает ошибку и сводку не строит."
+          },
+          {
+            "name": "save_to_file",
+            "exposed": "notes__save_to_file",
+            "description": "Сохраняет текст сводки в папку out внутри day19. Передай поле summary, которое вернул summarize. Имя файла необязательно: если не указано, будет summary.md. Пустой текст не сохраняется и возвращает ошибку."
+          },
+          {
+            "name": "read_text_file",
+            "exposed": "notes__read_text_file",
+            "description": "Читает текст заметки из корпуса сервера notes по имени файла (например mcp.txt или memory.txt). Это корпус заметок дня 19, а не песочница чужого filesystem MCP. В ответе есть поле server=notes."
+          }
+        ]
+      }
+    ],
+    "tools": [
+      "metrics__collect_metrics",
+      "metrics__save_sample",
+      "metrics__read_period",
+      "notes__search",
+      "notes__summarize",
+      "notes__save_to_file",
+      "notes__read_text_file"
+    ],
+    "down": [
+      {
+        "name": "files",
+        "title": "Чужой filesystem MCP",
+        "error": "команда сервера «files» недоступна: __missing_mcp_server_day20__"
+      }
+    ]
+  },
+  "checks": {
+    "three_servers": true,
+    "name_collision": true,
+    "flow_used_multiple_servers": true,
+    "flow_used_all_three": true,
+    "flow_has_brief": true,
+    "outage_files_down": true,
+    "outage_others_worked": true,
+    "outage_no_invented": true,
+    "outage_mentions_unavailable": true
+  }
+}

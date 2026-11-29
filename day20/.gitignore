@@ -1,0 +1,10 @@
+.env
+*.db
+out/
+ui-out/
+sandbox/*
+!sandbox/brief.txt
+ui-*.json
+runs-offline.json
+__pycache__/
+*.pyc

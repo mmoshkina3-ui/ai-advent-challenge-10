@@ -6,14 +6,18 @@ import json
 import sqlite3
 import struct
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from chunking import Chunk
 from embeddings import Embedder, cosine
 
-MOSCOW = ZoneInfo("Europe/Moscow")
+try:
+    MOSCOW = ZoneInfo("Europe/Moscow")
+except ZoneInfoNotFoundError:
+    # On Windows the tzdata package may be missing; Moscow is UTC+3 year-round.
+    MOSCOW = timezone(timedelta(hours=3), name="Europe/Moscow")
 SCHEMA_VERSION = 1
 INDEX_DIR = Path(__file__).resolve().parent / "indexes"
 

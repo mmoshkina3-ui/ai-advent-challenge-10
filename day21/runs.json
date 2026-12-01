@@ -1,0 +1,598 @@
+{
+  "built_at": "2026-12-01T19:16:18+03:00",
+  "timezone": "Europe/Moscow",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "embedding_dim": 384,
+  "chunking": {
+    "fixed_size": 500,
+    "fixed_overlap": 100,
+    "snap_window": 40,
+    "structural_max": 900,
+    "code_max": 8000
+  },
+  "corpus": {
+    "file_count": 10,
+    "characters": 71673,
+    "pages_approx": 39.8,
+    "page_chars": 1800,
+    "types": {
+      "markdown": 6,
+      "code": 2,
+      "pdf": 2
+    },
+    "files": [
+      {
+        "source": "README.md",
+        "title": "Учебный корпус дня 21",
+        "kind": "markdown",
+        "characters": 1098,
+        "pages": null
+      },
+      {
+        "source": "articles/day03-reasoning.md",
+        "title": "День 3. Разные способы рассуждения",
+        "kind": "markdown",
+        "characters": 5076,
+        "pages": null
+      },
+      {
+        "source": "articles/day05-models.md",
+        "title": "День 5. Версии моделей",
+        "kind": "markdown",
+        "characters": 8584,
+        "pages": null
+      },
+      {
+        "source": "articles/day13-states.md",
+        "title": "День 13. Состояние задачи",
+        "kind": "markdown",
+        "characters": 6482,
+        "pages": null
+      },
+      {
+        "source": "articles/day19-pipeline.md",
+        "title": "День 19. Композиция MCP-инструментов",
+        "kind": "markdown",
+        "characters": 7294,
+        "pages": null
+      },
+      {
+        "source": "articles/day20-orchestration.md",
+        "title": "День 20. Orchestration MCP",
+        "kind": "markdown",
+        "characters": 4680,
+        "pages": null
+      },
+      {
+        "source": "code/pipeline.py",
+        "title": "Разрешаем сам вызов: инструмент вернёт ошибку. Пустой вход тоже пойдёт в инструмент,",
+        "kind": "code",
+        "characters": 13676,
+        "pages": null
+      },
+      {
+        "source": "code/scheduler.py",
+        "title": "Ошибка уже записана в self.error.",
+        "kind": "code",
+        "characters": 7388,
+        "pages": null
+      },
+      {
+        "source": "pdf/day02-format.pdf",
+        "title": "day02-format",
+        "kind": "pdf",
+        "characters": 10229,
+        "pages": 4
+      },
+      {
+        "source": "pdf/day18-scheduler.pdf",
+        "title": "day18-scheduler",
+        "kind": "pdf",
+        "characters": 7166,
+        "pages": 3
+      }
+    ]
+  },
+  "strategies": {
+    "fixed": {
+      "sizes": {
+        "count": 181,
+        "min": 162,
+        "max": 500,
+        "mean": 485.5,
+        "median": 498,
+        "total_chars": 87876
+      },
+      "breaks": {
+        "sentence": 181,
+        "function": 50,
+        "table": 33,
+        "list": 25,
+        "any": 181
+      },
+      "lost_context": {
+        "orphan_heading": 2,
+        "missing_heading": 126,
+        "code_without_signature": 44,
+        "any": 126
+      }
+    },
+    "structural": {
+      "sizes": {
+        "count": 120,
+        "min": 26,
+        "max": 4608,
+        "mean": 597.3,
+        "median": 548.5,
+        "total_chars": 71673
+      },
+      "breaks": {
+        "sentence": 10,
+        "function": 0,
+        "table": 0,
+        "list": 0,
+        "any": 10
+      },
+      "lost_context": {
+        "orphan_heading": 0,
+        "missing_heading": 42,
+        "code_without_signature": 0,
+        "any": 42
+      }
+    }
+  },
+  "indexes": {
+    "fixed": {
+      "path": "indexes/fixed.sqlite",
+      "bytes": 770048,
+      "chunks": 181,
+      "saved_at": "2026-12-01T19:16:16+03:00"
+    },
+    "structural": {
+      "path": "indexes/structural.sqlite",
+      "bytes": 499712,
+      "chunks": 120,
+      "saved_at": "2026-12-01T19:16:18+03:00"
+    }
+  },
+  "search": [
+    {
+      "query": "Как агент дня 20 разруливает одинаковые имена инструментов MCP?",
+      "strategy": "fixed",
+      "hits": [
+        {
+          "chunk_id": "fixed:articles/day20-orchestration.md:0001",
+          "source": "articles/day20-orchestration.md",
+          "title": "День 20. Orchestration MCP",
+          "file": "day20-orchestration.md",
+          "section": "День 20. Orchestration MCP",
+          "strategy": "fixed",
+          "start": 0,
+          "end": 468,
+          "char_length": 468,
+          "kind": "markdown",
+          "score": 0.7115,
+          "preview": "<!-- Учебный корпус дня 21. Копия файла day20/report.md без правок содержания. -->\n\n# День 20. Orchestration MCP\n\nАгент работает сразу с несколькими MCP-серверами: выбирает нужный инструмент, маршрутизирует вызов в правильное соединение и п"
+        },
+        {
+          "chunk_id": "fixed:code/scheduler.py:0001",
+          "source": "code/scheduler.py",
+          "title": "Ошибка уже записана в self.error.",
+          "file": "scheduler.py",
+          "section": "Ошибка уже записана в self.error.",
+          "strategy": "fixed",
+          "start": 0,
+          "end": 496,
+          "char_length": 496,
+          "kind": "code",
+          "score": 0.5828,
+          "preview": "# Учебный корпус дня 21. Копия файла day18/scheduler.py без правок содержания.\n\"\"\"Планировщик дня 18: по расписанию вызывает MCP-инструменты и собирает сводку.\n\nСбор и сохранение идут только через call_tool (stdio MCP), без прямого вызова\nф"
+        },
+        {
+          "chunk_id": "fixed:articles/day19-pipeline.md:0001",
+          "source": "articles/day19-pipeline.md",
+          "title": "День 19. Композиция MCP-инструментов",
+          "file": "day19-pipeline.md",
+          "section": "День 19. Композиция MCP-инструментов",
+          "strategy": "fixed",
+          "start": 0,
+          "end": 500,
+          "char_length": 500,
+          "kind": "markdown",
+          "score": 0.5667,
+          "preview": "<!-- Учебный корпус дня 21. Копия файла day19/report.md без правок содержания. -->\n\n# День 19. Композиция MCP-инструментов\n\nНа одном MCP-сервере три инструмента выстроены в пайплайн: `search` находит заметки, `summarize` обрабатывает их, `s"
+        }
+      ]
+    },
+    {
+      "query": "Как агент дня 20 разруливает одинаковые имена инструментов MCP?",
+      "strategy": "structural",
+      "hits": [
+        {
+          "chunk_id": "structural:articles/day20-orchestration.md:0002",
+          "source": "articles/day20-orchestration.md",
+          "title": "День 20. Orchestration MCP",
+          "file": "day20-orchestration.md",
+          "section": "День 20. Orchestration MCP",
+          "strategy": "structural",
+          "start": 84,
+          "end": 379,
+          "char_length": 295,
+          "kind": "markdown",
+          "score": 0.7224,
+          "preview": "# День 20. Orchestration MCP\n\nАгент работает сразу с несколькими MCP-серверами: выбирает нужный инструмент, маршрутизирует вызов в правильное соединение и проходит длинный флоу, даже если один сервер не поднялся. Источники данных локальные "
+        },
+        {
+          "chunk_id": "structural:articles/day19-pipeline.md:0002",
+          "source": "articles/day19-pipeline.md",
+          "title": "День 19. Композиция MCP-инструментов",
+          "file": "day19-pipeline.md",
+          "section": "День 19. Композиция MCP-инструментов",
+          "strategy": "structural",
+          "start": 84,
+          "end": 593,
+          "char_length": 509,
+          "kind": "markdown",
+          "score": 0.6359,
+          "preview": "# День 19. Композиция MCP-инструментов\n\nНа одном MCP-сервере три инструмента выстроены в пайплайн: `search` находит заметки, `summarize` обрабатывает их, `save_to_file` сохраняет сводку. Клиент тот же, что в днях 16–18: соединение по stdio,"
+        },
+        {
+          "chunk_id": "structural:code/scheduler.py:0001",
+          "source": "code/scheduler.py",
+          "title": "Ошибка уже записана в self.error.",
+          "file": "scheduler.py",
+          "section": "преамбула",
+          "strategy": "structural",
+          "start": 0,
+          "end": 652,
+          "char_length": 652,
+          "kind": "code",
+          "score": 0.5828,
+          "preview": "# Учебный корпус дня 21. Копия файла day18/scheduler.py без правок содержания.\n\"\"\"Планировщик дня 18: по расписанию вызывает MCP-инструменты и собирает сводку.\n\nСбор и сохранение идут только через call_tool (stdio MCP), без прямого вызова\nф"
+        }
+      ]
+    },
+    {
+      "query": "Что делает планировщик scheduler и как он вызывает collect_metrics?",
+      "strategy": "fixed",
+      "hits": [
+        {
+          "chunk_id": "fixed:code/scheduler.py:0016",
+          "source": "code/scheduler.py",
+          "title": "Ошибка уже записана в self.error.",
+          "file": "scheduler.py",
+          "section": "main",
+          "strategy": "fixed",
+          "start": 6029,
+          "end": 6503,
+          "char_length": 474,
+          "kind": "code",
+          "score": 0.6651,
+          "preview": "{args.runs} сборов каждые {args.interval} с, хранилище {args.db}\")\n    scheduler = Scheduler(bridge.call_tool, interval=args.interval, collect_runs=args.runs)\n    result = scheduler.run_schedule()\n    for index, item in enumerate(result[\"ti"
+        },
+        {
+          "chunk_id": "fixed:pdf/day18-scheduler.pdf:0006",
+          "source": "pdf/day18-scheduler.pdf",
+          "title": "day18-scheduler",
+          "file": "day18-scheduler.pdf",
+          "section": "Страница 1",
+          "strategy": "fixed",
+          "start": 2024,
+          "end": 2524,
+          "char_length": 500,
+          "kind": "pdf",
+          "score": 0.6127,
+          "preview": "отдельно, min/max/avg задержки, сумма ошибок, первый и последний момент, список тиков.\nДля четырёх тиков события идут как 3, 5, 7, 9: сумма 24, в последнем запуске 9 — это разные числа, и по ним\nвидно, что отчёт не из одного снимка.\nПланиро"
+        },
+        {
+          "chunk_id": "fixed:pdf/day18-scheduler.pdf:0016",
+          "source": "pdf/day18-scheduler.pdf",
+          "title": "day18-scheduler",
+          "file": "day18-scheduler.pdf",
+          "section": "Страница 3",
+          "strategy": "fixed",
+          "start": 6024,
+          "end": 6520,
+          "char_length": 496,
+          "kind": "pdf",
+          "score": 0.5715,
+          "preview": "Тела запросов к модели (без ключа и заголовков) лежат в `runs.json`.\nОграничения\nИсточник метрик учебный: события и задержка считаются от номера тика, а не снимаются с настоящей очереди\nили внешнего сервиса. Так проще показать накопление и "
+        }
+      ]
+    },
+    {
+      "query": "Что делает планировщик scheduler и как он вызывает collect_metrics?",
+      "strategy": "structural",
+      "hits": [
+        {
+          "chunk_id": "structural:pdf/day18-scheduler.pdf:0005",
+          "source": "pdf/day18-scheduler.pdf",
+          "title": "day18-scheduler",
+          "file": "day18-scheduler.pdf",
+          "section": "Страница 1",
+          "strategy": "structural",
+          "start": 2256,
+          "end": 3095,
+          "char_length": 839,
+          "kind": "pdf",
+          "score": 0.7269,
+          "preview": "\nПланировщик  (`scheduler.py`)  в  цикле,  раз  в  `interval`  секунд,  вызывает  `collect_metrics`,  затем  `save_sample`.\nПосле  заданного  числа  сборов  сам  вызывает  `read_period`  и  отдаёт  сводку.  Интервал,  число  сборов  и  путь"
+        },
+        {
+          "chunk_id": "structural:code/scheduler.py:0004",
+          "source": "code/scheduler.py",
+          "title": "Ошибка уже записана в self.error.",
+          "file": "scheduler.py",
+          "section": "Scheduler (описание)",
+          "strategy": "structural",
+          "start": 1110,
+          "end": 1212,
+          "char_length": 102,
+          "kind": "code",
+          "score": 0.6184,
+          "preview": "\n\nclass Scheduler:\n    \"\"\"Фоновый цикл: каждые interval секунд collect + save, затем read_period.\"\"\"\n\n"
+        },
+        {
+          "chunk_id": "structural:articles/day13-states.md:0002",
+          "source": "articles/day13-states.md",
+          "title": "День 13. Состояние задачи",
+          "file": "day13-states.md",
+          "section": "День 13. Состояние задачи",
+          "strategy": "structural",
+          "start": 84,
+          "end": 545,
+          "char_length": 461,
+          "kind": "markdown",
+          "score": 0.5244,
+          "preview": "# День 13. Состояние задачи\n\nЗадача ведётся как конечный автомат. Состояние лежит в `task.json`: этап, текущий шаг, ожидаемое действие, план, итоги шагов, итог проверки и журнал переходов. Это же состояние добавляется к каждому запросу в си"
+        }
+      ]
+    }
+  ],
+  "flag_examples": {
+    "fixed": [
+      {
+        "chunk_id": "fixed:README.md:0001",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": false,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:README.md:0002",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:README.md:0003",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0001",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": false,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0002",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0003",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": true,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0004",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0005",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0006",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0007",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0008",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "fixed:articles/day03-reasoning.md:0009",
+        "breaks_sentence": true,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": true,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      }
+    ],
+    "structural": [
+      {
+        "chunk_id": "structural:articles/day05-models.md:0005",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day05-models.md:0007",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day05-models.md:0010",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day05-models.md:0012",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day05-models.md:0014",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day05-models.md:0016",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day13-states.md:0004",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day13-states.md:0008",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day13-states.md:0012",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day19-pipeline.md:0003",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day19-pipeline.md:0005",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      },
+      {
+        "chunk_id": "structural:articles/day19-pipeline.md:0009",
+        "breaks_sentence": false,
+        "breaks_function": false,
+        "breaks_table": false,
+        "breaks_list": false,
+        "orphan_heading": false,
+        "missing_heading": true,
+        "code_without_signature": false
+      }
+    ]
+  }
+}

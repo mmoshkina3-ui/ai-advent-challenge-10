@@ -12,7 +12,8 @@ from store import ChunkIndex, Hit
 from fuse import reciprocal_rank_fusion
 from hits import RankedHit, ranked_from_any, replace_hit
 from lexical import BM25Index
-from rerank import filter_by_threshold, filter_hybrid, rerank_hits, take_top
+from rerank import filter_by_threshold, filter_hybrid, rerank_fused, rerank_hits, take_top, take_top_full
+from rewrite import merge_search_queries
 from settings import (
     DEFAULT_INDEX,
     DEFAULT_MODE,
@@ -89,14 +90,19 @@ class Retriever:
             raise ValueError("query не может быть пустым")
         config = self.config
         chosen = mode or config.mode
-        search_query = query
-        if chosen in SEARCH_QUERY_MODES and (rewritten_query or "").strip():
-            search_query = rewritten_query or query
-        vector_hits = self.vector_search(search_query, k=config.k_before)
-        lexical_hits: list[RankedHit] = []
-        if chosen in {"hybrid", "full"}:
-            lexical_hits = self.lexical_search(search_query, k=config.lexical_k)
-        hits, dropped = self._select(chosen, search_query, vector_hits, lexical_hits)
+        rewritten = (rewritten_query or "").strip() or None
+        if chosen == "full":
+            search_query = merge_search_queries(query, rewritten)
+            hits, dropped, vector_hits, lexical_hits = self._retrieve_full(query, rewritten)
+        else:
+            search_query = query
+            if chosen in SEARCH_QUERY_MODES and rewritten:
+                search_query = rewritten
+            vector_hits = self.vector_search(search_query, k=config.k_before)
+            lexical_hits: list[RankedHit] = []
+            if chosen == "hybrid":
+                lexical_hits = self.lexical_search(search_query, k=config.lexical_k)
+            hits, dropped = self._select(chosen, search_query, vector_hits, lexical_hits)
         return RetrieveResult(
             query=query,
             search_query=search_query,
@@ -150,18 +156,34 @@ class Retriever:
         if mode == "hybrid":
             fused = reciprocal_rank_fusion([vector_hits, lexical_hits], k=config.rrf_k)
             return take_top(fused, config.k_after), 0
-        if mode == "full":
-            fused = reciprocal_rank_fusion([vector_hits, lexical_hits], k=config.rrf_k)
-            kept = filter_hybrid(
-                fused,
-                threshold=config.score_threshold,
-                lexical_keep_ratio=config.lexical_keep_ratio,
-                query=query,
-            )
-            dropped = len(fused) - len(kept)
-            reranked = rerank_hits(kept, query)
-            return take_top(reranked, config.k_after), dropped
         raise ValueError(f"Неизвестный режим поиска: {mode}")
+
+    def _retrieve_full(
+        self,
+        query: str,
+        rewritten: str | None,
+    ) -> tuple[list[RankedHit], int, list[RankedHit], list[RankedHit]]:
+        config = self.config
+        union = merge_search_queries(query, rewritten)
+        lists: list[list[RankedHit]] = [
+            self.vector_search(query, k=config.k_before),
+            self.lexical_search(query, k=config.lexical_k),
+        ]
+        if rewritten and rewritten != query:
+            lists.append(self.vector_search(rewritten, k=config.k_before))
+            lists.append(self.lexical_search(rewritten, k=config.lexical_k))
+        vector_hits = lists[0]
+        lexical_hits = lists[1]
+        fused = reciprocal_rank_fusion(lists, k=config.rrf_k)
+        kept = filter_hybrid(
+            fused,
+            threshold=config.score_threshold,
+            lexical_keep_ratio=config.lexical_keep_ratio,
+            query=union,
+        )
+        dropped = len(fused) - len(kept)
+        reranked = rerank_fused(kept, union)
+        return take_top_full(reranked, config.k_after, query=union), dropped, vector_hits, lexical_hits
 
 
 def _score_of(hit: Any) -> float:

@@ -30,18 +30,21 @@ from eval import (
 )
 from fuse import reciprocal_rank_fusion, rrf_score
 from hits import RankedHit, ranked_from_any
-from lexical import BM25Index, identifier_tokens, tokenize
+from lexical import BM25Index, identifier_tokens, stem_russian, tokenize
 from questions import QUESTIONS, get_questions
 from rerank import (
     filter_by_threshold,
     filter_hybrid,
     has_identifier_overlap,
     overlap_ratio,
+    rerank_fused,
     rerank_hits,
     take_top,
+    take_top_full,
 )
 from retrieve import RetrieveConfig, Retriever
-from rewrite import REWRITE_SYSTEM, build_rewrite_messages, parse_rewrite
+from rewrite import REWRITE_SYSTEM, build_rewrite_messages, merge_search_queries, parse_rewrite
+from hits import replace_hit
 from settings import SCORE_THRESHOLD, TOP_K_AFTER, TOP_K_BEFORE
 
 
@@ -194,8 +197,10 @@ class PromptTests(unittest.TestCase):
         messages = build_rag_messages("Какой код в брифе?", [sample_hit()])
         self.assertEqual(messages[0]["content"], SYSTEM_RAG)
         self.assertIn("не выдумывай", messages[0]["content"].lower())
+        self.assertIn("дословно", messages[0]["content"].lower())
         self.assertIn("ORCH-20-BRIEF", messages[1]["content"])
         self.assertIn("Вопрос: Какой код в брифе?", messages[1]["content"])
+        self.assertIn("скопируй дословно", messages[1]["content"].lower())
 
     def test_empty_hits_are_honest(self) -> None:
         messages = build_rag_messages("Какой код в брифе?", [])
@@ -210,6 +215,7 @@ class RewriteTests(unittest.TestCase):
         joined = "\n".join(item["content"] for item in messages).lower()
         self.assertIn("не отвечай", joined)
         self.assertIn("поисковый запрос", joined)
+        self.assertIn("дословно", joined)
         self.assertIn("какая функция считает поиск пустым?", messages[1]["content"].lower())
 
     def test_parse_rewrite_strips_quotes_and_prefix(self) -> None:
@@ -225,14 +231,42 @@ class RewriteTests(unittest.TestCase):
         raw = "is_search_empty\nВот ещё объяснение, его брать не нужно"
         self.assertEqual(parse_rewrite(raw, "q"), "is_search_empty")
 
+    def test_merge_search_queries_keeps_identifiers_from_original(self) -> None:
+        merged = merge_search_queries(
+            "Какой маркер __empty__ включает пустой поиск?",
+            "день 19 пустой поиск empty",
+        )
+        self.assertIn("__empty__", merged)
+        self.assertIn("день 19 пустой поиск empty", merged)
+        self.assertIn("Какой маркер", merged)
+
+    def test_rewrite_prompt_asks_to_keep_identifiers(self) -> None:
+        messages = build_rewrite_messages("Что делает __empty__?")
+        joined = "\n".join(item["content"] for item in messages).lower()
+        self.assertIn("__empty__", messages[1]["content"])
+        self.assertIn("дословно", joined)
+
 
 class LexicalTests(unittest.TestCase):
     def test_tokenize_keeps_identifiers(self) -> None:
         tokens = tokenize("Функция is_search_empty и маркер __empty__ плюс gemma-4-31b-it:free и 97.5")
         self.assertIn("is_search_empty", tokens)
         self.assertIn("__empty__", tokens)
+        self.assertIn("empty", tokens)
         self.assertIn("gemma-4-31b-it:free", tokens)
+        self.assertIn("gemma", tokens)
         self.assertIn("97.5", tokens)
+
+    def test_tokenize_stems_russian_and_keeps_hyphen_parts(self) -> None:
+        self.assertEqual(stem_russian("пустого"), "пуст")
+        self.assertEqual(stem_russian("пустой"), "пуст")
+        self.assertEqual(stem_russian("маркерами"), "маркер")
+        tokens = tokenize("маркерами пустого поиска notes-pipeline")
+        self.assertIn("пуст", tokens)
+        self.assertIn("поиск", tokens)
+        self.assertIn("маркер", tokens)
+        self.assertIn("notes-pipeline", tokens)
+        self.assertIn("notes", tokens)
 
     def test_identifier_tokens_detect_special_forms(self) -> None:
         found = identifier_tokens("смотри is_search_empty и HTTP 400")
@@ -303,10 +337,36 @@ class FilterRerankTests(unittest.TestCase):
             sample_hit(chunk_id="lex", text="def is_search_empty(payload): ...", vector_score=0.2, lexical_score=8.0, origins=("lexical",)),
             sample_hit(chunk_id="weak", text="просто текст", vector_score=0.1, lexical_score=0.2, origins=("lexical",)),
         ]
-        kept = filter_hybrid(hits, threshold=0.45, lexical_keep_ratio=0.5, query="is_search_empty")
+        kept = filter_hybrid(
+            hits,
+            threshold=0.45,
+            lexical_keep_ratio=0.5,
+            lexical_keep_rank=1,
+            query="is_search_empty",
+        )
         ids = [hit.chunk_id for hit in kept]
         self.assertIn("lex", ids)
         self.assertNotIn("weak", ids)
+
+    def test_rerank_fused_keeps_rrf_ahead_of_cosine(self) -> None:
+        low_cosine = sample_hit(
+            chunk_id="needed",
+            text="маркер __empty__ пустой поиск",
+            vector_score=0.40,
+            lexical_score=9.0,
+            rrf_score=0.04,
+            score=0.04,
+        )
+        high_cosine = sample_hit(
+            chunk_id="noise",
+            text="общий текст про поиск без маркера",
+            vector_score=0.70,
+            lexical_score=1.0,
+            rrf_score=0.016,
+            score=0.016,
+        )
+        ranked = rerank_fused([high_cosine, low_cosine], "маркеры пустого поиска __empty__")
+        self.assertEqual(ranked[0].chunk_id, "needed")
 
     def test_rerank_promotes_identifier_overlap(self) -> None:
         hits = [
@@ -323,6 +383,43 @@ class FilterRerankTests(unittest.TestCase):
         self.assertEqual(len(take_top(hits, 3)), 3)
         with self.assertRaises(ValueError):
             take_top(hits, 0)
+
+    def test_take_top_full_keeps_strong_lexical_and_new_identifier(self) -> None:
+        hits = [
+            sample_hit(chunk_id="a", text="общий поиск документов", lexical_score=2.0, score=0.06),
+            sample_hit(chunk_id="b", text="ещё один общий фрагмент", lexical_score=1.0, score=0.05),
+            sample_hit(chunk_id="c", text="снова общий текст без кода", lexical_score=0.8, score=0.04),
+            sample_hit(chunk_id="d", text="пояснение без идентификатора", lexical_score=0.7, score=0.035),
+            sample_hit(chunk_id="e", text="шумовой чанк про пайплайн", lexical_score=0.5, score=0.034),
+            sample_hit(chunk_id="needed-lex", text="def is_search_empty(payload): return True", lexical_score=9.0, score=0.033),
+            sample_hit(chunk_id="needed-id", text="маркер __empty__ включает пустой поиск", lexical_score=3.0, score=0.032),
+        ]
+        chosen = take_top_full(
+            hits,
+            5,
+            query="маркер __empty__ и функция is_search_empty",
+            lexical_quota=1,
+            identifier_lookahead=3,
+        )
+        ids = [hit.chunk_id for hit in chosen]
+        self.assertGreaterEqual(len(ids), 5)
+        self.assertLessEqual(len(ids), 7)
+        self.assertIn("needed-lex", ids)
+        self.assertIn("needed-id", ids)
+
+    def test_take_top_full_does_not_drop_unique_identifier_already_in_top(self) -> None:
+        hits = [
+            sample_hit(chunk_id="a", text="общий поиск документов", lexical_score=4.0, score=0.06),
+            sample_hit(chunk_id="b", text="ещё один общий фрагмент", lexical_score=3.0, score=0.05),
+            sample_hit(chunk_id="c", text="снова общий текст без кода", lexical_score=2.0, score=0.04),
+            sample_hit(chunk_id="d", text="пояснение без идентификатора", lexical_score=1.0, score=0.035),
+            sample_hit(chunk_id="needed", text="маркер __empty__ включает пустой поиск", lexical_score=2.5, score=0.034),
+            sample_hit(chunk_id="noise", text="день 19 и адрес 127.0.0.1", lexical_score=1.5, score=0.033),
+        ]
+        chosen = take_top_full(hits, 5, query="маркеры пустого поиска дня 19", lexical_quota=2, identifier_lookahead=3)
+        ids = [hit.chunk_id for hit in chosen]
+        self.assertIn("needed", ids)
+        self.assertNotIn("noise", ids)
 
 
 class EvalTests(unittest.TestCase):
@@ -421,13 +518,26 @@ class RetrieveModeTests(unittest.TestCase):
         self.assertEqual(result.search_query, "is_search_empty")
         self.assertEqual(self.index.queries[-1][0], "is_search_empty")
 
-    def test_full_mode_uses_rewritten_query(self) -> None:
+    def test_full_mode_uses_original_and_rewritten_queries(self) -> None:
         result = self.retriever.retrieve(
             "Какая функция считает поиск пустым?",
             rewritten_query="is_search_empty",
             mode="full",
         )
-        self.assertEqual(result.search_query, "is_search_empty")
+        self.assertIn("is_search_empty", result.search_query)
+        self.assertIn("Какая функция считает поиск пустым?", result.search_query)
+        queries = [item[0] for item in self.index.queries]
+        self.assertIn("Какая функция считает поиск пустым?", queries)
+        self.assertIn("is_search_empty", queries)
+        ids = [hit.chunk_id for hit in result.hits]
+        self.assertIn("c-empty", ids)
+
+    def test_full_mode_still_finds_token_dropped_by_rewrite(self) -> None:
+        result = self.retriever.retrieve(
+            "Какая функция is_search_empty считает поиск пустым?",
+            rewritten_query="пустой результат поиска payload",
+            mode="full",
+        )
         ids = [hit.chunk_id for hit in result.hits]
         self.assertIn("c-empty", ids)
 

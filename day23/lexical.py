@@ -12,27 +12,114 @@ from settings import BM25_B, BM25_K1, LEXICAL_K
 
 # Идентификаторы вроде __empty__, notes-pipeline, gemma-4-31b-it:free, 97.5.
 TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁё0-9_]+(?:[-.:][A-Za-zА-Яа-яЁё0-9_]+)*")
+CYRILLIC_RE = re.compile(r"^[а-яё]+$")
+# Длинные окончания раньше коротких. Только для кириллицы длиной >= 5.
+RU_SUFFIXES = (
+    "ами",
+    "ями",
+    "ыми",
+    "ими",
+    "ого",
+    "его",
+    "ому",
+    "ему",
+    "ах",
+    "ях",
+    "ам",
+    "ям",
+    "ов",
+    "ев",
+    "ою",
+    "ею",
+    "ую",
+    "юю",
+    "ая",
+    "яя",
+    "ое",
+    "ее",
+    "ие",
+    "ые",
+    "ый",
+    "ий",
+    "ой",
+    "ей",
+    "ом",
+    "ем",
+    "ию",
+    "ии",
+    "ия",
+    "ы",
+    "и",
+    "а",
+    "я",
+    "у",
+    "ю",
+    "о",
+    "е",
+)
+
+
+def stem_russian(token: str) -> str:
+    """Грубая нормализация словоформ: пустого/пустой → пуст, маркерами → маркер."""
+    if not CYRILLIC_RE.match(token) or len(token) < 5:
+        return token
+    for suffix in RU_SUFFIXES:
+        if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+            return token[: len(token) - len(suffix)]
+    return token
+
+
+def _expand_token(token: str) -> list[str]:
+    parts = [token]
+    if token.startswith("__") and token.endswith("__") and len(token) > 4:
+        inner = token.strip("_")
+        if inner:
+            parts.append(inner)
+    if "-" in token or ":" in token:
+        for piece in re.split(r"[-:]", token):
+            if len(piece) >= 3 and piece not in parts:
+                parts.append(piece)
+    expanded: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        if part not in seen:
+            expanded.append(part)
+            seen.add(part)
+        stemmed = stem_russian(part)
+        if stemmed not in seen:
+            expanded.append(stemmed)
+            seen.add(stemmed)
+    return expanded
 
 
 def tokenize(text: str) -> list[str]:
     if not text:
         return []
-    return [token.lower() for token in TOKEN_RE.findall(text)]
+    tokens: list[str] = []
+    for raw in TOKEN_RE.findall(text):
+        tokens.extend(_expand_token(raw.lower()))
+    return tokens
 
 
 def identifier_tokens(text: str) -> list[str]:
-    """Токены, похожие на имя функции, код ошибки или номер версии."""
-    tokens = tokenize(text)
+    """Токены, похожие на имя функции, код ошибки, маркер или номер версии."""
     special: list[str] = []
-    for token in tokens:
-        if (
+    seen: set[str] = set()
+    for raw in TOKEN_RE.findall(text or ""):
+        token = raw.lower()
+        is_ident = (
             "_" in token
             or any(char.isdigit() for char in token)
             or "-" in token
-            or token.startswith("__")
             or ":" in token
-        ):
-            special.append(token)
+            or token.startswith("__")
+        )
+        if not is_ident:
+            continue
+        for item in _expand_token(token):
+            if item not in seen:
+                special.append(item)
+                seen.add(item)
     return special
 
 

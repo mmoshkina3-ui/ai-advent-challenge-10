@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
 import subprocess
 import sys
 import time
@@ -41,6 +42,8 @@ from measure import (
     same_model,
     show_summary,
     sum_rss,
+    windows_mem_available,
+    windows_ollama_rss,
 )
 from prompts import NEEDLE, PROMPTS, build_long_prompt, chars_for_tokens, needle_hit
 from report import render_report
@@ -655,6 +658,8 @@ def _limits(models: list[dict]) -> dict:
 
 
 def _rss_bytes() -> int:
+    if os.name == "nt":
+        return windows_ollama_rss()
     return sum_rss(PROC, matching_pids(PROC))
 
 
@@ -667,6 +672,8 @@ def _balloon() -> dict | None:
 
 
 def _mem_available() -> int | None:
+    if os.name == "nt":
+        return windows_mem_available()
     try:
         text = (PROC / "meminfo").read_text(encoding="utf-8", errors="replace")
     except OSError:

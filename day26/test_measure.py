@@ -18,6 +18,9 @@ from client import OllamaClient
 from measure import (
     MemorySampler,
     context_honor,
+    gpu_from_names,
+    pagefile_swap_bytes,
+    process_name_matches,
     SLOW_WALL_SECONDS,
     collect_hardware,
     context_boundary,
@@ -465,6 +468,42 @@ class FakeServerTest(unittest.TestCase):
             server.server_close()
 
 
+class WindowsHelperTest(unittest.TestCase):
+    def test_process_names(self):
+        self.assertTrue(process_name_matches(r"C:\Users\me\AppData\Local\Programs\Ollama\ollama.exe"))
+        self.assertTrue(process_name_matches(r"C:\Program Files\Ollama\Ollama App.exe"))
+        self.assertTrue(process_name_matches(r"C:\Users\me\AppData\Local\Programs\Ollama\lib\ollama\llama-server.exe"))
+        self.assertFalse(process_name_matches(r"C:\Windows\System32\python.exe"))
+
+    def test_pagefile_is_commit_minus_ram(self):
+        total = 16652894208
+        swap = 27917287424
+        self.assertEqual(pagefile_swap_bytes(total, total + swap), swap)
+        self.assertEqual(pagefile_swap_bytes(total, total), 0)
+        self.assertEqual(pagefile_swap_bytes(None, swap), 0)
+
+    def test_gpu_names(self):
+        intel = gpu_from_names(["Intel(R) Graphics"])
+        self.assertFalse(intel["gpu_present"])
+        self.assertEqual(intel["gpu_name"], "Intel(R) Graphics")
+        nvidia = gpu_from_names(["NVIDIA GeForce RTX 4060", "Intel(R) Graphics"])
+        self.assertTrue(nvidia["gpu_present"])
+        self.assertEqual(gpu_from_names([])["gpu_name"], None)
+
+    def test_explicit_proc_does_not_call_windows(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp) / "proc"
+            proc.mkdir()
+            release = Path(tmp) / "os-release"
+            release.write_text('PRETTY_NAME="Fixture OS"\n', encoding="utf-8")
+            hardware = collect_hardware(proc=proc, os_release=release, kernel="9.9.9", gpu_present=False)
+        self.assertIsNone(hardware["mem_total_bytes"])
+        self.assertEqual(hardware["kernel"], "9.9.9")
+        self.assertIsNone(hardware["gpu_name"])
+
+
 class PressureTest(unittest.TestCase):
     def test_small_allocation_is_recorded(self):
         result = press_memory(target_bytes=2 * 1024 * 1024, step_bytes=1024 * 1024, hold_seconds=0, pause_after=0)
@@ -512,6 +551,39 @@ class ReportTest(unittest.TestCase):
         self.assertIn("8192", text)
         self.assertIn("qwen2.5:14b", text)
         self.assertIn("Париж", text)
+
+    def test_timeout_is_not_an_allocation_crash(self):
+        runs = sample_runs()
+        runs["models"].append(
+            {
+                "name": "qwen2.5:32b",
+                "role": "too_big",
+                "attempted": True,
+                "loaded": False,
+                "disk_size_bytes": 19851349669,
+                "parameter_size": "32.8B",
+                "quantization": "Q4_K_M",
+                "error": "timeout: timed out",
+                "runs": [
+                    {
+                        "id": "short-cold",
+                        "status": "timeout",
+                        "error": "timeout: timed out",
+                        "wall_seconds": 180.04423309999402,
+                        "peak_rss_bytes": 8686628864,
+                        "ladder": False,
+                        "num_ctx": 2048,
+                        "answer": "",
+                    }
+                ],
+            }
+        )
+        text = render_report(runs)
+        self.assertIn("таймаут", text)
+        self.assertIn("180,04", text)
+        self.assertIn("8,09 ГиБ", text)
+        self.assertNotIn("выделении буфера", text)
+        self.assertNotIn("умер", text)
 
 
 class LiveServerTest(unittest.TestCase):

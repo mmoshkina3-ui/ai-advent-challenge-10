@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import threading
 from pathlib import Path
@@ -204,6 +205,220 @@ def parse_vmstat_balloon(text: str) -> dict | None:
     return {"inflated_pages": pages, "inflated_bytes": pages * 4096}
 
 
+def process_name_matches(name: str, needles: tuple[str, ...] = ("ollama", "llama")) -> bool:
+    """Имя процесса ollama, Ollama App или llama-server."""
+    lowered = Path(name or "").name.lower()
+    return any(needle in lowered for needle in needles)
+
+
+def pagefile_swap_bytes(total_phys: int | None, total_pagefile: int | None) -> int:
+    """Файл подкачки: общий page file минус физическая память, если page file больше."""
+    if not isinstance(total_phys, int) or not isinstance(total_pagefile, int):
+        return 0
+    if total_pagefile > total_phys:
+        return total_pagefile - total_phys
+    return 0
+
+
+def gpu_from_names(names: list[str]) -> dict:
+    cleaned: list[str] = []
+    for name in names:
+        text = str(name or "").strip()
+        if text and text not in cleaned:
+            cleaned.append(text)
+    return {
+        "gpu_present": any("nvidia" in name.lower() for name in cleaned),
+        "gpu_name": ", ".join(cleaned) if cleaned else None,
+    }
+
+
+def windows_mem_available() -> int | None:
+    """Доступная физическая память через GlobalMemoryStatusEx."""
+    return _windows_memory_status()["mem_available_bytes"]
+
+
+def _windows_memory_status() -> dict:
+    import ctypes
+    from ctypes import wintypes
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [
+            ("dwLength", wintypes.DWORD),
+            ("dwMemoryLoad", wintypes.DWORD),
+            ("ullTotalPhys", ctypes.c_uint64),
+            ("ullAvailPhys", ctypes.c_uint64),
+            ("ullTotalPageFile", ctypes.c_uint64),
+            ("ullAvailPageFile", ctypes.c_uint64),
+            ("ullTotalVirtual", ctypes.c_uint64),
+            ("ullAvailVirtual", ctypes.c_uint64),
+            ("ullAvailExtendedVirtual", ctypes.c_uint64),
+        ]
+
+    empty = {
+        "mem_total_bytes": None,
+        "mem_available_bytes": None,
+        "mem_free_bytes": None,
+        "swap_total_bytes": None,
+    }
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (AttributeError, OSError):
+        return empty
+    status = MEMORYSTATUSEX()
+    status.dwLength = ctypes.sizeof(status)
+    if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        return empty
+    total = int(status.ullTotalPhys)
+    pagefile = int(status.ullTotalPageFile)
+    return {
+        "mem_total_bytes": total,
+        "mem_available_bytes": int(status.ullAvailPhys),
+        "mem_free_bytes": int(status.ullAvailPhys),
+        "swap_total_bytes": pagefile_swap_bytes(total, pagefile),
+    }
+
+
+def _windows_cpu_name() -> str:
+    import winreg
+
+    path = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
+            return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+    except OSError:
+        return ""
+
+
+def _windows_gpu_names() -> list[str]:
+    import winreg
+
+    base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+    names: list[str] = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as key:
+            index = 0
+            while True:
+                try:
+                    sub = winreg.EnumKey(key, index)
+                except OSError:
+                    break
+                index += 1
+                if not sub.isdigit():
+                    continue
+                try:
+                    with winreg.OpenKey(key, sub) as child:
+                        name = str(winreg.QueryValueEx(child, "DriverDesc")[0]).strip()
+                except OSError:
+                    continue
+                if name and name not in names:
+                    names.append(name)
+    except OSError:
+        return names
+    return names
+
+
+def windows_ollama_rss() -> int:
+    """Суммарный Working Set процессов ollama, Ollama App и llama-server."""
+    import ctypes
+    from ctypes import wintypes
+
+    process_query_information = 0x0400
+    process_query_limited_information = 0x1000
+    process_vm_read = 0x0010
+
+    class PROCESS_MEMORY_COUNTERS_EX(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+            ("PrivateUsage", ctypes.c_size_t),
+        ]
+
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    except (AttributeError, OSError):
+        return 0
+    open_process = kernel32.OpenProcess
+    open_process.restype = wintypes.HANDLE
+    open_process.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    close_handle = kernel32.CloseHandle
+    query_name = kernel32.QueryFullProcessImageNameW
+    query_name.restype = wintypes.BOOL
+    get_memory = psapi.GetProcessMemoryInfo
+    get_memory.restype = wintypes.BOOL
+
+    arr = (wintypes.DWORD * 4096)()
+    needed = wintypes.DWORD(0)
+    if not psapi.EnumProcesses(ctypes.byref(arr), ctypes.sizeof(arr), ctypes.byref(needed)):
+        return 0
+    count = needed.value // ctypes.sizeof(wintypes.DWORD)
+    total = 0
+    access_flags = (
+        process_query_limited_information,
+        process_query_information | process_vm_read,
+    )
+    for pid in arr[:count]:
+        if not pid:
+            continue
+        handle = None
+        for access in access_flags:
+            handle = open_process(access, False, pid)
+            if handle:
+                break
+        if not handle:
+            continue
+        try:
+            buf = ctypes.create_unicode_buffer(32768)
+            size = wintypes.DWORD(32768)
+            if not query_name(handle, 0, buf, ctypes.byref(size)):
+                continue
+            if not process_name_matches(buf.value):
+                continue
+            counters = PROCESS_MEMORY_COUNTERS_EX()
+            counters.cb = ctypes.sizeof(counters)
+            if get_memory(handle, ctypes.byref(counters), counters.cb):
+                total += int(counters.WorkingSetSize)
+        finally:
+            close_handle(handle)
+    return total
+
+
+def collect_hardware_windows() -> dict:
+    import platform
+
+    memory = _windows_memory_status()
+    gpus = gpu_from_names(_windows_gpu_names())
+    win = platform.win32_ver()
+    cpu = _windows_cpu_name() or platform.processor() or None
+    if win and win[0]:
+        os_name = f"Microsoft Windows {win[0]}".strip()
+    else:
+        os_name = platform.platform()
+    return {
+        "cpu_model": cpu or None,
+        "cpu_count": os.cpu_count(),
+        "cpu_mhz": None,
+        "mem_total_bytes": memory["mem_total_bytes"],
+        "mem_available_bytes": memory["mem_available_bytes"],
+        "mem_free_bytes": memory["mem_free_bytes"],
+        "swap_total_bytes": memory["swap_total_bytes"],
+        "balloon": None,
+        "gpu_present": gpus["gpu_present"],
+        "gpu_name": gpus["gpu_name"],
+        "os": os_name,
+        "os_version": win[1] if win and win[1] else platform.version(),
+        "kernel": platform.version(),
+    }
+
+
 def collect_hardware(
     proc: Path | None = None,
     os_release: Path | None = None,
@@ -211,6 +426,8 @@ def collect_hardware(
     gpu_present: bool | None = None,
 ) -> dict:
     proc_root = proc or Path("/proc")
+    if proc is None and not (proc_root / "meminfo").is_file():
+        return collect_hardware_windows()
     release_path = os_release or Path("/etc/os-release")
     cpu = parse_cpuinfo(_read_text(proc_root / "cpuinfo"))
     memory = parse_meminfo(_read_text(proc_root / "meminfo"))
@@ -230,6 +447,7 @@ def collect_hardware(
         "swap_total_bytes": memory["swap_total_bytes"],
         "balloon": balloon,
         "gpu_present": bool(gpu_present),
+        "gpu_name": None,
         "os": system["pretty_name"],
         "os_version": system["version_id"],
         "kernel": kernel,

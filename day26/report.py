@@ -46,7 +46,8 @@ def render_report(runs: dict) -> str:
         "## Таблица замеров",
         "",
         "Размер файла - поле `size` из `GET /api/tags`. "
-        "Пик RAM - сумма VmRSS процессов ollama и llama-server, максимальная за время запроса (выборка несколько раз в секунду). "
+        "Пик RAM - сумма рабочей памяти процессов ollama и llama-server, максимальная за время запроса "
+        "(на Linux это VmRSS, на Windows Working Set, выборка несколько раз в секунду). "
         "Память по Ollama - поле `size` из `GET /api/ps` после ответа, как его считает сам сервер. "
         "Токены в секунду - `eval_count / eval_duration` из ответа API на тёплом коротком запросе. "
         "Загрузка - поле `load_duration`: первый запрос после выгрузки модели и следующий такой же запрос.",
@@ -110,6 +111,12 @@ def fmt_bytes(value) -> str:
     return fmt_float(value / (1024 ** 2), 1) + " МиБ"
 
 
+def _with_period(text: str) -> str:
+    if not text or text == "н/д" or text.endswith((".", "!", "?", "»")):
+        return text
+    return text + "."
+
+
 def cell(text: str, limit: int = 240) -> str:
     flat = " ".join((text or "").split()).replace("|", "/")
     if not flat:
@@ -120,7 +127,12 @@ def cell(text: str, limit: int = 240) -> str:
 
 
 def _hardware_block(hardware: dict, models: list[dict]) -> str:
-    gpu = "есть NVIDIA" if hardware.get("gpu_present") else "нет (нет /dev/nvidia0 и nvidia-smi)"
+    if hardware.get("gpu_present"):
+        gpu = "есть NVIDIA"
+    elif hardware.get("gpu_name"):
+        gpu = "нет NVIDIA, есть " + str(hardware.get("gpu_name"))
+    else:
+        gpu = "нет NVIDIA"
     balloon = hardware.get("balloon") or {}
     lines = [
         "| Параметр | Значение |",
@@ -169,14 +181,25 @@ def _balloon_later(hardware: dict, models: list[dict]) -> str:
 def _failed_load_note(models: list[dict]) -> str:
     notes = []
     for model in models:
-        if model.get("loaded"):
+        if model.get("loaded") or not model.get("attempted"):
             continue
-        if not model.get("attempted"):
+        run = next((item for item in model.get("runs") or [] if item.get("status") != "ok"), None)
+        error = ((run or {}).get("error") or model.get("error") or "")
+        status = (run or {}).get("status") or ""
+        if status == "timeout" or error.lower().startswith("timeout"):
+            notes.append(
+                f"У `{model.get('name')}` ответ не пришёл: запрос оборвался по таймауту "
+                f"через {fmt_float((run or {}).get('wall_seconds'), 2)} с. "
+                f"Пик RAM за это время {fmt_bytes((run or {}).get('peak_rss_bytes'))}."
+            )
             continue
-        notes.append(
-            f"У `{model.get('name')}` пик RSS в таблице маленький: процесс умер при выделении буфера и не разложил веса. "
-            f"Смотри текст ошибки ниже, там нужный объём."
-        )
+        if "allocat" in error.lower():
+            notes.append(
+                f"У `{model.get('name')}` процесс не разложил веса: {cell(error, 240)}"
+            )
+            continue
+        if error:
+            notes.append(f"У `{model.get('name')}` запуск не удался: {cell(error, 240)}")
     return "\n\n".join(notes)
 
 
@@ -195,7 +218,7 @@ def _call_block(runs: dict, stack: dict) -> str:
         shown,
         "```",
         "",
-        f"Статус CLI в этом прогоне: {status}. Ответ: {answer}. "
+        f"Статус CLI в этом прогоне: {status}. Ответ: {_with_period(answer)} "
         f"Время по нашим часам: {fmt_float(cli.get('wall_seconds'), 2)} с.",
         "",
         "HTTP, тот же короткий вопрос. `stream: false`, чтобы в одном JSON были и текст, и тайминги:",
@@ -519,7 +542,11 @@ def _details_table(models: list[dict]) -> str:
             if run.get("context_honored") is False:
                 status = f"{status}, контекст остался {_num(run.get('realized_num_ctx'))}"
             elif run.get("error") and status != "ok":
-                status = status + ": " + cell(run.get("error") or "", 80)
+                error_text = cell(run.get("error") or "", 80)
+                if error_text.lower().startswith(str(status).lower()):
+                    status = error_text
+                else:
+                    status = status + ": " + error_text
             lines.append(
                 "| {id} | {name} | {ctx} | {pin} | {out} | {etps} | {ptps} | {load} | {total} | {rss} | {status} |".format(
                     id=run.get("id") or "н/д",

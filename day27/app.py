@@ -298,6 +298,56 @@ class ClientClosed(Exception):
     pass
 
 
+def wait_client_socket(sock, timeout: float) -> str:
+    """closed, open или data. На Windows нет select.poll, там остаётся select.select."""
+    poll = getattr(select, "poll", None)
+    if callable(poll):
+        return _wait_client_poll(sock, timeout, poll)
+    return _wait_client_select(sock, timeout)
+
+
+def _wait_client_poll(sock, timeout: float, poll) -> str:
+    poller = poll()
+    try:
+        poller.register(sock, select.POLLIN | select.POLLERR | select.POLLHUP)
+        ready = poller.poll(int(timeout * 1000))
+    except (OSError, ValueError):
+        return "closed"
+    if not ready:
+        return "open"
+    flags = ready[0][1]
+    if flags & (select.POLLHUP | select.POLLERR):
+        return "closed"
+    if not flags & select.POLLIN:
+        return "open"
+    return _peek_client(sock)
+
+
+def _wait_client_select(sock, timeout: float) -> str:
+    try:
+        readable, _, _ = select.select([sock], [], [], timeout)
+    except (OSError, ValueError):
+        return "closed"
+    if not readable:
+        return "open"
+    return _peek_client(sock)
+
+
+def _peek_client(sock) -> str:
+    try:
+        flag = socket.MSG_PEEK | getattr(socket, "MSG_DONTWAIT", 0)
+        data = sock.recv(1, flag)
+    except BlockingIOError:
+        return "open"
+    except TimeoutError:
+        return "open"
+    except OSError:
+        return "closed"
+    if data == b"":
+        return "closed"
+    return "data"
+
+
 class AppState:
     def __init__(self, client: OllamaClient, session: ChatSession | None = None):
         self.client = client
@@ -612,37 +662,10 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def _watch_client(self, gen: Generation, stop: threading.Event) -> None:
-        """Вкладка закрылась: на сокете POLLHUP или пустое чтение, генерацию рвём."""
+        """Вкладка закрылась: пустое чтение или обрыв сокета, генерацию рвём."""
         sock = self.connection
-        poller = select.poll()
-        try:
-            poller.register(sock, select.POLLIN | select.POLLERR | select.POLLHUP)
-        except (OSError, ValueError):
-            gen.cancel("client_closed")
-            return
         while not gen.cancel_event.is_set() and not stop.is_set():
-            try:
-                ready = poller.poll(200)
-            except (OSError, ValueError):
-                gen.cancel("client_closed")
-                return
-            if not ready:
-                continue
-            flags = ready[0][1]
-            if flags & (select.POLLHUP | select.POLLERR):
-                gen.cancel("client_closed")
-                return
-            if not flags & select.POLLIN:
-                continue
-            try:
-                flag = socket.MSG_PEEK | getattr(socket, "MSG_DONTWAIT", 0)
-                data = sock.recv(1, flag)
-            except BlockingIOError:
-                continue
-            except OSError:
-                gen.cancel("client_closed")
-                return
-            if data == b"":
+            if wait_client_socket(sock, 0.2) == "closed":
                 gen.cancel("client_closed")
                 return
 

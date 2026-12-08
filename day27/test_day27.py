@@ -7,14 +7,17 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import http.client
 
-from app import PAGE, configure, make_server
+import app as app_module
+from app import PAGE, configure, make_server, wait_client_socket
 from client import (
     OllamaClient,
     StreamOpen,
@@ -30,6 +33,12 @@ from record import (
     MISSING_MODEL,
     SECOND_PROMPT,
     SHORT_PROMPT,
+    _cpu_from_cim,
+    _cpu_from_cpuinfo,
+    _cpu_from_wmic,
+    _decode_command,
+    _mem_from_meminfo,
+    _windows_cpu_name,
     collect,
     render_report,
 )
@@ -625,6 +634,65 @@ class TransportAbortTests(unittest.TestCase):
             thread.join(timeout=3)
 
 
+class WindowsSocketTests(unittest.TestCase):
+    def test_select_fallback_sees_close_without_poll(self):
+        left, right = socket.socketpair()
+        saved = app_module.select.poll
+        try:
+            app_module.select.poll = None
+            self.assertEqual(wait_client_socket(left, 0.2), "open")
+            right.close()
+            self.assertEqual(wait_client_socket(left, 1.0), "closed")
+        finally:
+            app_module.select.poll = saved
+            left.close()
+            try:
+                right.close()
+            except OSError:
+                pass
+
+    def test_poll_path_still_sees_close(self):
+        left, right = socket.socketpair()
+        try:
+            right.close()
+            self.assertEqual(wait_client_socket(left, 1.0), "closed")
+        finally:
+            left.close()
+
+
+class MachineTests(unittest.TestCase):
+    def test_linux_cpuinfo(self):
+        text = "processor\t: 0\nmodel name\t: Intel(R) Xeon(R) Processor\n"
+        self.assertEqual(_cpu_from_cpuinfo(text), "Intel(R) Xeon(R) Processor")
+
+    def test_windows_cim_name_beats_wmic(self):
+        def run(command):
+            if command[0] == "powershell":
+                return "Intel(R) Core(TM) Ultra 5 125H\r\n"
+            return "Name=other\r\n"
+
+        self.assertEqual(_windows_cpu_name(run), "Intel(R) Core(TM) Ultra 5 125H")
+
+    def test_windows_wmic_and_utf16(self):
+        raw = "Name=Intel(R) Core(TM) Ultra 5 125H\r\n".encode("utf-16")
+        text = _decode_command(raw)
+        self.assertEqual(_cpu_from_wmic(text), "Intel(R) Core(TM) Ultra 5 125H")
+        self.assertEqual(_cpu_from_cim("Intel(R) Core(TM) Ultra 5 125H\n"), "Intel(R) Core(TM) Ultra 5 125H")
+
+    def test_windows_cpu_falls_back_when_cim_is_empty(self):
+        def run(command):
+            if command[0] == "powershell":
+                return ""
+            return "Name=Intel(R) Core(TM) Ultra 5 125H\n"
+
+        self.assertEqual(_windows_cpu_name(run), "Intel(R) Core(TM) Ultra 5 125H")
+
+    def test_meminfo_parser(self):
+        parsed = _mem_from_meminfo("MemTotal:       1024 kB\nMemAvailable:    512 kB\n")
+        self.assertEqual(parsed["mem_total_bytes"], 1024 * 1024)
+        self.assertEqual(parsed["mem_available_bytes"], 512 * 1024)
+
+
 class ReportTests(unittest.TestCase):
     def test_dry_report_has_no_made_up_speed(self):
         text = render_report(
@@ -682,7 +750,19 @@ class ReportTests(unittest.TestCase):
         self.assertIn("10,50 ток/с", text)
         self.assertIn("Париж", text)
         self.assertIn("живой", text)
+        self.assertIn("другом компьютере", text)
         self.assertNotIn("77,62", text)
+        self.assertNotIn("тот же, что в дне 26", text)
+
+    def test_author_windows_pc_is_not_called_another_computer(self):
+        runs = json.loads((Path(__file__).resolve().parent / "runs.json").read_text(encoding="utf-8"))
+        text = render_report(runs)
+        saved = (Path(__file__).resolve().parent / "report.md").read_text(encoding="utf-8")
+        self.assertEqual(text, saved)
+        self.assertIn("Intel(R) Core(TM) Ultra 5 125H", text)
+        self.assertIn("тот же, что в дне 26", text)
+        self.assertIn("143,53 ток/с", text)
+        self.assertNotIn("другом компьютере", text)
 
 
 def _ollama_reachable() -> bool:

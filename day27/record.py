@@ -51,30 +51,132 @@ def read_machine() -> dict:
 
 
 def _cpu_model() -> str:
-    path = Path("/proc/cpuinfo")
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return ""
-    for line in text.splitlines():
+    name = _cpu_from_cpuinfo(_read_text("/proc/cpuinfo"))
+    if name:
+        return name
+    if platform.system() == "Windows":
+        return _windows_cpu_name()
+    return ""
+
+
+def _cpu_from_cpuinfo(text: str) -> str:
+    for line in (text or "").splitlines():
         if line.lower().startswith("model name"):
             return line.split(":", 1)[1].strip()
     return ""
 
 
-def _meminfo() -> dict:
-    path = Path("/proc/meminfo")
+def _windows_cpu_name(run=None) -> str:
+    """Сначала Cim (имя вроде Ultra 5 125H), затем wmic Name=, затем processor()."""
+    runner = run or _run_capture
+    cim = _cpu_from_cim(
+        runner(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1 -ExpandProperty Name)",
+            ]
+        )
+    )
+    if cim:
+        return cim
+    wmic = _cpu_from_wmic(runner(["wmic", "cpu", "get", "Name", "/value"]))
+    if wmic:
+        return wmic
+    return platform.processor() or ""
+
+
+def _cpu_from_cim(text: str) -> str:
+    for line in (text or "").splitlines():
+        name = line.strip()
+        if not name or name.lower() in ("name", "name="):
+            continue
+        if name.lower().startswith("name="):
+            return name.split("=", 1)[1].strip()
+        return name
+    return ""
+
+
+def _cpu_from_wmic(text: str) -> str:
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("Name="):
+            return stripped.split("=", 1)[1].strip()
+    return ""
+
+
+def _read_text(path: str) -> str:
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        return Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return {}
+        return ""
+
+
+def _run_capture(command: list[str]) -> str:
+    import subprocess
+
+    try:
+        raw = subprocess.check_output(command, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    if isinstance(raw, str):
+        return raw
+    return _decode_command(raw)
+
+
+def _decode_command(raw: bytes) -> str:
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")) or b"\x00" in raw[:80]:
+        return raw.decode("utf-16", errors="replace")
+    return raw.decode("utf-8", errors="replace")
+
+
+def _meminfo() -> dict:
+    found = _mem_from_meminfo(_read_text("/proc/meminfo"))
+    if found:
+        return found
+    if platform.system() == "Windows":
+        return _windows_memory()
+    return {}
+
+
+def _mem_from_meminfo(text: str) -> dict:
     found: dict = {}
-    for line in lines:
+    for line in (text or "").splitlines():
         if line.startswith("MemTotal:"):
             found["mem_total_bytes"] = int(line.split()[1]) * 1024
         elif line.startswith("MemAvailable:"):
             found["mem_available_bytes"] = int(line.split()[1]) * 1024
     return found
+
+
+def _windows_memory() -> dict:
+    try:
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = MEMORYSTATUSEX()
+        status.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return {}
+        return {
+            "mem_total_bytes": int(status.ullTotalPhys),
+            "mem_available_bytes": int(status.ullAvailPhys),
+        }
+    except (AttributeError, OSError, ValueError):
+        return {}
 
 
 def _conn(port: int, timeout: float) -> http.client.HTTPConnection:
@@ -540,6 +642,18 @@ def _sentence(parts: list[str]) -> str:
     return body
 
 
+def _machine_note(machine: dict) -> str:
+    os_name = str((machine or {}).get("os") or "")
+    cpu = str((machine or {}).get("cpu_model") or "")
+    same_pc = "windows" in os_name.lower() and "Ultra 5 125H" in cpu
+    if same_pc:
+        return (
+            "Это Windows ПК автора адвента (тот же, что в дне 26). "
+            "Здесь только поля, которые снял этот прогон; полная таблица железа дня 26 в day26/report.md."
+        )
+    return "Железо из дня 26 здесь не повторяется: тот замер был на другом компьютере."
+
+
 def render_report(runs: dict) -> str:
     model = runs.get("model") or DEFAULT_MODEL
     host = runs.get("host") or DEFAULT_HOST
@@ -634,7 +748,7 @@ def render_report(runs: dict) -> str:
             if machine.get(key) is not None:
                 lines.append(f"- {label}: {machine[key]}")
         lines.append("")
-    lines.append("Железо из дня 26 здесь не повторяется: тот замер был на другом компьютере.")
+    lines.append(_machine_note(machine))
     lines.append("")
     lines.extend(_phase_lines(runs.get("phases") or []))
     lines.extend(

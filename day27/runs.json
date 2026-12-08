@@ -1,0 +1,102 @@
+{
+  "day": 27,
+  "mode": "live",
+  "policy": "cancel_and_replace",
+  "host": "http://127.0.0.1:11434",
+  "model": "qwen2.5:0.5b",
+  "ollama_version": "0.40.21",
+  "started_at": "2026-12-08T11:25:29+00:00",
+  "finished_at": "2026-12-08T11:25:31+00:00",
+  "phases": [
+    {
+      "id": "health",
+      "ok": true,
+      "reachable": true,
+      "http_status": 200,
+      "model_present": true,
+      "model_loaded": false,
+      "version": "0.40.21",
+      "kind": "ok",
+      "message": "Ollama отвечает.",
+      "wall_seconds": 0.005
+    },
+    {
+      "id": "stream",
+      "prompt": "Столица Франции? Ответь одним словом.",
+      "phases_seen": [
+        "checking",
+        "loading",
+        "generating",
+        "done"
+      ],
+      "chunk_count": 1,
+      "text": "巴黎",
+      "end": "done",
+      "wall_seconds": 1.149,
+      "time_to_first_token_seconds": 1.144,
+      "done_reason": "stop",
+      "load_seconds": 1.032372638,
+      "total_seconds": 1.146027229,
+      "eval_count": 2,
+      "eval_duration_ns": 15225000,
+      "eval_tokens_per_second": 131.36288998357963,
+      "prompt_eval_count": 44,
+      "prompt_eval_duration_ns": 96010000,
+      "prompt_tokens_per_second": 458.28559525049474,
+      "load_duration_ns": 1032372638,
+      "total_duration_ns": 1146027229
+    },
+    {
+      "id": "cancel_replace",
+      "policy": "cancel_and_replace",
+      "first_prompt": "Считай вслух от 1 до 40. Каждое число с новой строки. Без пояснений.",
+      "second_prompt": "Назови один цвет одним словом.",
+      "first_saw_token": true,
+      "first_end": "cancelled",
+      "first_reason": "replaced",
+      "first_text": "1",
+      "second_end": "done",
+      "second_text": "Красный.",
+      "second_chunk_count": 4,
+      "wall_seconds": 0.186,
+      "second_time_to_first_token_seconds": 0.056,
+      "second_wall_seconds": 0.099
+    },
+    {
+      "id": "cancel_button",
+      "prompt": "Перечисли дни недели, каждый с новой строки.",
+      "saw_token": true,
+      "cancel_http_status": 200,
+      "cancel_accepted": true,
+      "end": "cancelled",
+      "reason": "user",
+      "text": "1",
+      "wall_seconds": 0.057,
+      "message": "Остановлено."
+    },
+    {
+      "id": "missing_model",
+      "model": "day27-no-such-model",
+      "end": "error",
+      "kind": "model_missing",
+      "message": "Модель не найдена. Скачай её командой ollama pull или проверь имя. model 'day27-no-such-model' not found",
+      "wall_seconds": 0.007
+    },
+    {
+      "id": "unreachable",
+      "host": "http://127.0.0.1:9",
+      "kind": "unreachable",
+      "message": "Ollama не отвечает. Запусти ollama serve на этой машине. unreachable: [Errno 111] Connection refused",
+      "wall_seconds": 0.0,
+      "note": "Проверка закрытого локального порта. Облачный API не вызывался, скорость не измерялась."
+    }
+  ],
+  "machine": {
+    "os": "Linux-6.12.115+-x86_64-with-glibc2.39",
+    "kernel": "6.12.115+",
+    "cpu_count": 4,
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "mem_total_bytes": 16780615680,
+    "mem_available_bytes": 4500848640
+  }
+}

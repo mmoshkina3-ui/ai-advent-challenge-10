@@ -1,0 +1,31 @@
+{
+  "live_run": false,
+  "complete": false,
+  "note": "Живой прогон ещё не сделан. Ollama на 127.0.0.1:11434 при сборке дня не ответила, облачный ключ для сравнения не использовался. Числа верных ответов, скорости, ретраев и потерь от урезанного контекста не подставлены.",
+  "expected_host": {
+    "os": "Windows 11",
+    "ram_gib": 15.5,
+    "cpu_cores": 18,
+    "discrete_gpu": false,
+    "ollama": "0.40.21"
+  },
+  "rewrite": {
+    "callers_use_cloud": [
+      "day23/agent.py",
+      "day24/agent.py"
+    ],
+    "rewrite_module_calls_model": false,
+    "local_choice": "disabled",
+    "note": "Файл day23/rewrite.py модель не вызывает: он собирает промпт и разбирает первую строку ответа. В облако этот промпт отправляют day23/agent.py и day24/agent.py, оба через DeepSeek. В локальном режиме дня 28 переформулировка по умолчанию выключена. Поиск идёт полным конвейером дня 23 без rewritten_query: вектор, BM25, фильтр и реранк по исходному вопросу. Так локальный путь не зовёт облачную модель, а сравнение с deepseek-flash использует те же найденные чанки. Включить переформулировку через ту же Ollama: переменная OLLAMA_REWRITE=1 или флаг --rewrite."
+  },
+  "commands": {
+    "tests": "python -m unittest test_day28.py",
+    "live": "python check_local.py",
+    "live_cloud": "python check_local.py --with-cloud",
+    "other_model": "python check_local.py --model qwen2.5:0.5b",
+    "other_context": "python check_local.py --reduced sliding",
+    "rewrite": "python check_local.py --rewrite",
+    "one_question": "python check_local.py --question \"Какой код был в брифе?\""
+  },
+  "results": null
+}

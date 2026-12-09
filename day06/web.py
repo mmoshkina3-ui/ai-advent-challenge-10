@@ -423,6 +423,15 @@ DAY = {
         "needs": (),
         "about": "Веб-чат ходит только в локальную Ollama, печатает ответ по кускам и показывает загрузку модели. Новый запрос отменяет текущую генерацию. Сам чат: python day27/app.py, адрес http://127.0.0.1:8766.",
     },
+    28: {
+        "title": "Локальная LLM + RAG",
+        "folder": "day28",
+        "script": "check_local.py",
+        "fresh": False,
+        "minutes": "живой прогон идёт около получаса, кнопка только перечитывает отчёт",
+        "needs": (),
+        "about": "Поиск по индексу дня 21 остаётся локальным, а ответ пишет локальная qwen2.5:3b через Ollama. На 10 контрольных вопросах и 5 ловушках сравниваются полный и урезанный контекст, строгая схема ответа с повтором и облачный deepseek-flash.",
+    },
 }
 
 STATE = {"day": None, "running": False, "log": "", "error": None, "started": None}
@@ -2281,12 +2290,40 @@ def _run_day27_refresh() -> None:
             STATE["error"] = None
 
 
+def _run_day28_refresh() -> None:
+    folder = ROOT / "day28"
+    report = folder / "report.md"
+    runs = folder / "runs.json"
+    lines = [
+        "День 28: живой прогон со страницы не запускается, он идёт около получаса на этом ПК.\n",
+        "Запуск вручную из каталога day28: python check_local.py --with-cloud\n",
+    ]
+    if report.is_file():
+        lines.append(f"report.md: есть ({report.stat().st_size} байт)\n")
+    else:
+        lines.append("report.md: нет файла в day28/\n")
+    if runs.is_file():
+        lines.append(f"runs.json: есть ({runs.stat().st_size} байт)\n")
+    else:
+        lines.append("runs.json: нет файла в day28/\n")
+    with LOCK:
+        STATE["log"] = "".join(lines)
+        STATE["running"] = False
+        if not report.is_file() or not runs.is_file():
+            STATE["error"] = "Нет готового отчёта в day28/. Запусти python day28/check_local.py --with-cloud рядом с Ollama."
+        else:
+            STATE["error"] = None
+
+
 def run_day(day_id: int) -> None:
     if day_id == 26:
         _run_day26_refresh()
         return
     if day_id == 27:
         _run_day27_refresh()
+        return
+    if day_id == 28:
+        _run_day28_refresh()
         return
     spec = DAY[day_id]
     folder = ROOT / spec["folder"]
@@ -2342,7 +2379,7 @@ PAGE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>AI Advent. Дни 1-27</title>
+  <title>AI Advent. Дни 1-28</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     :root { color-scheme: light; }
@@ -2521,7 +2558,7 @@ PAGE = """<!DOCTYPE html>
     <main id="main"></main>
   </div>
   <script>
-    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"]];
+    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"],[28,"День 28. Локальная LLM + RAG"]];
     const nav = document.querySelector("#nav");
     const main = document.querySelector("#main");
     let current = 5;
@@ -2607,6 +2644,7 @@ PAGE = """<!DOCTYPE html>
       if (current === 25) { showChat(); return; }
       if (current === 26) { showLocalLlm(); return; }
       if (current === 27) { showDay27(); return; }
+      if (current === 28) { showDay28(); return; }
       dayData = await (await fetch("/api/day/" + current)).json();
       main.innerHTML = `
         <h2>${esc(dayData.title)}</h2>
@@ -4928,6 +4966,23 @@ PAGE = """<!DOCTYPE html>
         <h2>День 27. Чат с локальной моделью</h2>
         <p class="about">${esc(dayData.about || "")}</p>
         <p class="about">Сам чат живёт отдельно: <b>python day27/app.py</b>, адрес http://127.0.0.1:8766. Эта страница только показывает отчёт и не держит генерацию.</p>
+        <div class="bar">
+          <button class="quiet" id="go" type="button">Перечитать отчёт</button>
+          <span id="state"></span>
+        </div>
+        <section class="log" id="live" hidden></section>
+        <section class="report" id="report"></section>`;
+      document.querySelector("#report").innerHTML = dayData.report ? render(dayData.report) : "";
+      document.querySelector("#go").onclick = startRun;
+      document.querySelector("#state").textContent = dayData.report ? "Отчёт с диска." : "Отчёта ещё нет.";
+    }
+
+    async function showDay28() {
+      dayData = await (await fetch("/api/day/28")).json();
+      main.innerHTML = `
+        <h2>День 28. Локальная LLM + RAG</h2>
+        <p class="about">${esc(dayData.about || "")}</p>
+        <p class="about">Живой прогон со страницы не запускается. Вручную из каталога day28: <b>python check_local.py --with-cloud</b>. Эта страница только показывает сохранённый отчёт.</p>
         <div class="bar">
           <button class="quiet" id="go" type="button">Перечитать отчёт</button>
           <span id="state"></span>

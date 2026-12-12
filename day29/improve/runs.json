@@ -1,0 +1,19 @@
+{
+  "day": "29-improve",
+  "live_run": false,
+  "complete": false,
+  "note": "Живого прогона улучшения не было. На машине сборки нет моделей Ollama, числа верных ответов, отказов, ловушек и времени не подставлены.",
+  "model_default": "qwen2.5:7b-instruct-q3_K_M",
+  "num_ctx": 4096,
+  "expected_host": {
+    "os": "Windows 11",
+    "cpu": "Intel Core Ultra 5 125H",
+    "cpu_cores": 18,
+    "ram_gib": 15.5,
+    "gpu": "Intel Graphics",
+    "discrete_gpu": false,
+    "ollama": "0.40.21"
+  },
+  "approaches": {},
+  "retrieval": null
+}

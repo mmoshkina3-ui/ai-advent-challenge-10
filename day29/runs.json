@@ -1,0 +1,17 @@
+{
+  "day": 29,
+  "live_run": false,
+  "complete": false,
+  "note": "Живого прогона дня 29 не было. Скрипт на машине сборки Ollama с моделями не гонял. Числа верных ответов, RAM, токенов в секунду и времени до первого токена не подставлены.",
+  "expected_host": {
+    "os": "Windows 11",
+    "cpu": "Intel Core Ultra 5 125H",
+    "cpu_cores": 18,
+    "ram_gib": 15.5,
+    "gpu": "Intel Graphics",
+    "discrete_gpu": false,
+    "ollama": "0.40.21"
+  },
+  "variants": {},
+  "retrieval": null
+}

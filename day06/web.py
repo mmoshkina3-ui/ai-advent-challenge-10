@@ -432,6 +432,15 @@ DAY = {
         "needs": (),
         "about": "Поиск по индексу дня 21 остаётся локальным, а ответ пишет локальная qwen2.5:3b через Ollama. На 10 контрольных вопросах и 5 ловушках сравниваются полный и урезанный контекст, строгая схема ответа с повтором и облачный deepseek-flash.",
     },
+    30: {
+        "title": "Гибрид: локально и облако",
+        "folder": "day30",
+        "script": "check_hybrid.py",
+        "fresh": False,
+        "minutes": "кнопка только перечитывает сохранённый отчёт",
+        "needs": (),
+        "about": "Приложение само выбирает локальную Ollama или облачный deepseek-flash. Простые запросы и личные данные остаются на устройстве, длинные и сложные уходят в облако через сервер. Страница показывает сохранённые онлайн- и офлайн-отчёты.",
+    },
 }
 
 STATE = {"day": None, "running": False, "log": "", "error": None, "started": None}
@@ -569,6 +578,28 @@ def read_report(day_id: int) -> str:
     if not path.exists():
         return ""
     return humanize(path.read_text(encoding="utf-8"))
+
+
+DAY30_VIDEOS = (
+    ("demo-day30-drama3.webm", "Демо с озвучкой"),
+    ("demo-day30-silent.webm", "Демо без звука"),
+)
+
+
+def read_day30_offline_report() -> str:
+    path = ROOT / "day30" / "offline-report.md"
+    if not path.is_file():
+        return ""
+    return humanize(path.read_text(encoding="utf-8"))
+
+
+def day30_videos() -> list[dict[str, str]]:
+    folder = ROOT / "day30"
+    found: list[dict[str, str]] = []
+    for name, label in DAY30_VIDEOS:
+        if (folder / name).is_file():
+            found.append({"name": name, "label": label, "url": "/media/day30/" + name})
+    return found
 
 
 def memory_payload(agent) -> dict:
@@ -2315,6 +2346,37 @@ def _run_day28_refresh() -> None:
             STATE["error"] = None
 
 
+def _run_day30_refresh() -> None:
+    folder = ROOT / "day30"
+    report = folder / "report.md"
+    runs = folder / "runs.json"
+    offline_report = folder / "offline-report.md"
+    offline_runs = folder / "offline-runs.json"
+    lines = [
+        "День 30: живой прогон со страницы не запускается.\n",
+        "Запуск вручную из каталога day30: python check_hybrid.py и python check_offline.py\n",
+        "Приложение: python app.py, http://127.0.0.1:8770\n",
+    ]
+    for path in (report, runs, offline_report, offline_runs):
+        if path.is_file():
+            lines.append(f"{path.name}: есть ({path.stat().st_size} байт)\n")
+        else:
+            lines.append(f"{path.name}: нет файла в day30/\n")
+    for name, _label in DAY30_VIDEOS:
+        path = folder / name
+        if path.is_file():
+            lines.append(f"{name}: есть ({path.stat().st_size} байт)\n")
+        else:
+            lines.append(f"{name}: файла нет, страница без этого ролика\n")
+    with LOCK:
+        STATE["log"] = "".join(lines)
+        STATE["running"] = False
+        if not report.is_file() or not runs.is_file():
+            STATE["error"] = "Нет готового отчёта в day30/. Запусти python check_hybrid.py из каталога day30."
+        else:
+            STATE["error"] = None
+
+
 def run_day(day_id: int) -> None:
     if day_id == 26:
         _run_day26_refresh()
@@ -2324,6 +2386,9 @@ def run_day(day_id: int) -> None:
         return
     if day_id == 28:
         _run_day28_refresh()
+        return
+    if day_id == 30:
+        _run_day30_refresh()
         return
     spec = DAY[day_id]
     folder = ROOT / spec["folder"]
@@ -2379,7 +2444,7 @@ PAGE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>AI Advent. Дни 1-28</title>
+  <title>AI Advent. Дни 1-30</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     :root { color-scheme: light; }
@@ -2558,7 +2623,7 @@ PAGE = """<!DOCTYPE html>
     <main id="main"></main>
   </div>
   <script>
-    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"],[28,"День 28. Локальная LLM + RAG"]];
+    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"],[28,"День 28. Локальная LLM + RAG"],[30,"День 30. Гибрид: локально и облако"]];
     const nav = document.querySelector("#nav");
     const main = document.querySelector("#main");
     let current = 5;
@@ -2645,6 +2710,7 @@ PAGE = """<!DOCTYPE html>
       if (current === 26) { showLocalLlm(); return; }
       if (current === 27) { showDay27(); return; }
       if (current === 28) { showDay28(); return; }
+      if (current === 30) { showDay30(); return; }
       dayData = await (await fetch("/api/day/" + current)).json();
       main.innerHTML = `
         <h2>${esc(dayData.title)}</h2>
@@ -4994,6 +5060,34 @@ PAGE = """<!DOCTYPE html>
       document.querySelector("#state").textContent = dayData.report ? "Отчёт с диска." : "Отчёта ещё нет.";
     }
 
+    async function showDay30() {
+      dayData = await (await fetch("/api/day/30")).json();
+      const videos = (dayData.videos || []).map((item) => `
+        <figure class="card">
+          <video controls preload="metadata" src="${esc(item.url)}" style="width:100%;border-radius:12px;background:#1d1a16"></video>
+          <p class="hint">${esc(item.label || item.name || "")}</p>
+        </figure>`).join("");
+      main.innerHTML = `
+        <h2>День 30. Гибрид: локально и облако</h2>
+        <p class="about">${esc(dayData.about || "")}</p>
+        <p class="about">Живой прогон со страницы не запускается. Вручную из каталога day30: <b>python check_hybrid.py</b> и <b>python check_offline.py</b>. Приложение: <b>python app.py</b>, http://127.0.0.1:8770. Эта страница только показывает сохранённые отчёты.</p>
+        <div class="bar">
+          <button class="quiet" id="go" type="button">Перечитать отчёт</button>
+          <span id="state"></span>
+        </div>
+        ${videos}
+        <section class="log" id="live" hidden></section>
+        <h3>Онлайн-прогон</h3>
+        <section class="report" id="report"></section>
+        <h3>Офлайн-прогон</h3>
+        <section class="report" id="offline-report"></section>`;
+      document.querySelector("#report").innerHTML = dayData.report ? render(dayData.report) : "";
+      const offline = document.querySelector("#offline-report");
+      offline.innerHTML = dayData.offline_report ? render(dayData.offline_report) : "<p>Офлайн-отчёта ещё нет.</p>";
+      document.querySelector("#go").onclick = startRun;
+      document.querySelector("#state").textContent = dayData.report ? "Отчёт с диска." : "Отчёта ещё нет.";
+    }
+
     async function showLocalLlm() {
       const dayData = await (await fetch("/api/day/26")).json();
       main.innerHTML = `
@@ -5328,6 +5422,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/days":
             self._json(200, {str(day_id): day_status(day_id) for day_id in DAY})
+            return
+        if path.startswith("/media/day30/"):
+            name = path.rsplit("/", 1)[-1]
+            allowed = {item[0] for item in DAY30_VIDEOS}
+            file_path = ROOT / "day30" / name
+            if name not in allowed or not file_path.is_file():
+                self._bytes(404, b"not found", "text/plain; charset=utf-8")
+                return
+            self._bytes(200, file_path.read_bytes(), "video/webm")
             return
         if path.startswith("/api/day/"):
             parts = path.strip("/").split("/")
@@ -6254,7 +6357,7 @@ def payload_for(day_id: int) -> dict:
         running = STATE["running"] and STATE["day"] == day_id
         log = humanize(STATE["log"]) if STATE["day"] == day_id else ""
         error = STATE["error"] if STATE["day"] == day_id else None
-    return {
+    result = {
         "title": DAY[day_id]["title"],
         "about": DAY[day_id]["about"],
         "minutes": DAY[day_id]["minutes"],
@@ -6265,6 +6368,10 @@ def payload_for(day_id: int) -> dict:
         "log": log,
         "error": error,
     }
+    if day_id == 30:
+        result["offline_report"] = read_day30_offline_report()
+        result["videos"] = day30_videos()
+    return result
 
 
 def main() -> None:

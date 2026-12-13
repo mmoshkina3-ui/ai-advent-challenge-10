@@ -432,6 +432,15 @@ DAY = {
         "needs": (),
         "about": "Поиск по индексу дня 21 остаётся локальным, а ответ пишет локальная qwen2.5:3b через Ollama. На 10 контрольных вопросах и 5 ловушках сравниваются полный и урезанный контекст, строгая схема ответа с повтором и облачный deepseek-flash.",
     },
+    29: {
+        "title": "Оптимизация локальной LLM",
+        "folder": "day29",
+        "script": "check_opt.py",
+        "fresh": False,
+        "minutes": "живой прогон идёт часами, кнопка только перечитывает отчёты",
+        "needs": (),
+        "about": "Десять вариантов локальной модели на одном поиске: размер, квантование, окно и шаблон. Рядом эксперимент против отказа «Не знаю»: четыре способа на qwen2.5:7b-instruct-q3_K_M. Страница показывает сохранённые отчёты и не запускает модель.",
+    },
 }
 
 STATE = {"day": None, "running": False, "log": "", "error": None, "started": None}
@@ -2290,6 +2299,29 @@ def _run_day27_refresh() -> None:
             STATE["error"] = None
 
 
+_DAY29_VIDEOS = (
+    ("demo-day29-drama3.webm", "Скринкаст с озвучкой"),
+    ("demo-day29-silent.webm", "Скринкаст без звука"),
+)
+
+
+def day29_improve_report() -> str:
+    path = ROOT / "day29" / "improve" / "report.md"
+    if not path.is_file():
+        return ""
+    return humanize(path.read_text(encoding="utf-8"))
+
+
+def day29_demos() -> list[dict[str, str]]:
+    folder = ROOT / "day29"
+    found = []
+    for name, title in _DAY29_VIDEOS:
+        path = folder / name
+        if path.is_file() and path.stat().st_size > 0:
+            found.append({"name": name, "title": title, "url": "/media/day29/" + name})
+    return found
+
+
 def _run_day28_refresh() -> None:
     folder = ROOT / "day28"
     report = folder / "report.md"
@@ -2315,6 +2347,37 @@ def _run_day28_refresh() -> None:
             STATE["error"] = None
 
 
+def _run_day29_refresh() -> None:
+    folder = ROOT / "day29"
+    report = folder / "report.md"
+    runs = folder / "runs.json"
+    improve_report = folder / "improve" / "report.md"
+    improve_runs = folder / "improve" / "runs.json"
+    lines = [
+        "День 29: модель со страницы не запускается.\n",
+        "Кнопка только перечитывает day29/report.md, day29/runs.json, day29/improve/report.md и day29/improve/runs.json.\n",
+    ]
+    missing = []
+    for path in (report, runs, improve_report, improve_runs):
+        if path.is_file():
+            lines.append(f"{path.relative_to(ROOT).as_posix()}: есть ({path.stat().st_size} байт)\n")
+        else:
+            lines.append(f"{path.relative_to(ROOT).as_posix()}: нет файла\n")
+            missing.append(path.relative_to(ROOT).as_posix())
+    demos = day29_demos()
+    if demos:
+        lines.append("Скринкасты: " + ", ".join(item["name"] for item in demos) + "\n")
+    else:
+        lines.append("Скринкастов пока нет: demo-day29-drama3.webm и demo-day29-silent.webm.\n")
+    with LOCK:
+        STATE["log"] = "".join(lines)
+        STATE["running"] = False
+        if missing:
+            STATE["error"] = "Нет файлов: " + ", ".join(missing) + ". Модель со страницы не запускается."
+        else:
+            STATE["error"] = None
+
+
 def run_day(day_id: int) -> None:
     if day_id == 26:
         _run_day26_refresh()
@@ -2324,6 +2387,9 @@ def run_day(day_id: int) -> None:
         return
     if day_id == 28:
         _run_day28_refresh()
+        return
+    if day_id == 29:
+        _run_day29_refresh()
         return
     spec = DAY[day_id]
     folder = ROOT / spec["folder"]
@@ -2379,7 +2445,7 @@ PAGE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>AI Advent. Дни 1-28</title>
+  <title>AI Advent. Дни 1-29</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     :root { color-scheme: light; }
@@ -2545,6 +2611,7 @@ PAGE = """<!DOCTYPE html>
     .chat-form { display: flex; gap: 8px; margin: 12px 0; }
     .chat-form input { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid #eadccb; border-radius: 10px; }
     .chat-compare { margin-top: 8px; }
+    .day-video { display: block; width: 100%; max-width: 960px; margin: 8px 0 18px; background: #1c1917; border-radius: 12px; }
     @media (max-width: 900px) { .rag-answers { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -2558,7 +2625,7 @@ PAGE = """<!DOCTYPE html>
     <main id="main"></main>
   </div>
   <script>
-    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"],[28,"День 28. Локальная LLM + RAG"]];
+    const days = [[1,"День 1. Запрос"],[2,"День 2. Формат"],[3,"День 3. Рассуждение"],[4,"День 4. Температура"],[5,"День 5. Модели"],[6,"День 6. Агент"],[7,"День 7. Память"],[8,"День 8. Токены"],[9,"День 9. Сжатие"],[10,"День 10. Стратегии"],[11,"День 11. Память"],[12,"День 12. Профиль"],[13,"День 13. Состояние"],[14,"День 14. Инварианты"],[15,"День 15. Память"],[16,"День 16. MCP"],[17,"День 17. MCP"],[18,"День 18. Планировщик"],[19,"День 19. Пайплайн"],[20,"День 20. Оркестрация"],[21,"День 21. Индексация"],[22,"День 22. Первый RAG"],[23,"День 23. Реранкинг"],[24,"День 24. Цитаты"],[25,"День 25. Мини-чат"],[26,"День 26. Локальная LLM"],[27,"День 27. Чат с локальной моделью"],[28,"День 28. Локальная LLM + RAG"],[29,"День 29. Оптимизация локальной LLM"]];
     const nav = document.querySelector("#nav");
     const main = document.querySelector("#main");
     let current = 5;
@@ -2645,6 +2712,7 @@ PAGE = """<!DOCTYPE html>
       if (current === 26) { showLocalLlm(); return; }
       if (current === 27) { showDay27(); return; }
       if (current === 28) { showDay28(); return; }
+      if (current === 29) { showDay29(); return; }
       dayData = await (await fetch("/api/day/" + current)).json();
       main.innerHTML = `
         <h2>${esc(dayData.title)}</h2>
@@ -4994,6 +5062,69 @@ PAGE = """<!DOCTYPE html>
       document.querySelector("#state").textContent = dayData.report ? "Отчёт с диска." : "Отчёта ещё нет.";
     }
 
+    function paintDay29(data) {
+      const report = document.querySelector("#report");
+      const improve = document.querySelector("#improve");
+      const demos = document.querySelector("#demos");
+      const state = document.querySelector("#state");
+      if (report) report.innerHTML = data.report ? render(data.report) : "<p>Отчёта дня 29 ещё нет.</p>";
+      if (improve) improve.innerHTML = data.improve_report ? render(data.improve_report) : "<p>Отчёта эксперимента ещё нет.</p>";
+      if (demos) {
+        const files = data.demos || [];
+        if (!files.length) {
+          demos.innerHTML = `<p class="about">Скринкастов пока нет. Когда в каталоге day29 появятся demo-day29-drama3.webm (с озвучкой) и demo-day29-silent.webm (без звука), они откроются здесь.</p>`;
+        } else {
+          demos.innerHTML = files.map((item) => `<h3>${esc(item.title || "")}</h3><video class="day-video" controls preload="metadata" src="${esc(item.url || "")}"></video>`).join("");
+        }
+      }
+      if (state) state.textContent = data.error ? data.error : (data.report ? "Отчёты с диска." : "Отчёта ещё нет.");
+    }
+
+    async function showDay29() {
+      dayData = await (await fetch("/api/day/29")).json();
+      main.innerHTML = `
+        <h2>День 29. Оптимизация локальной LLM</h2>
+        <p class="about">${esc(dayData.about || "")}</p>
+        <p class="about">Живой прогон со страницы не запускается. Кнопка только перечитывает day29/report.md и day29/improve/report.md.</p>
+        <div class="bar">
+          <button class="quiet" id="go" type="button">Перечитать отчёты</button>
+          <span id="state"></span>
+        </div>
+        <section class="log" id="live" hidden></section>
+        <h3>Скринкасты</h3>
+        <div id="demos"></div>
+        <h3>Отчёт дня 29</h3>
+        <section class="report" id="report"></section>
+        <h3>Эксперимент против отказа «Не знаю»</h3>
+        <section class="report" id="improve"></section>`;
+      paintDay29(dayData);
+      document.querySelector("#go").onclick = async () => {
+        const go = document.querySelector("#go");
+        const state = document.querySelector("#state");
+        go.disabled = true;
+        state.textContent = "Перечитываю файлы…";
+        const response = await fetch("/api/day/29/run", {method: "POST"});
+        const started = await response.json();
+        if (!response.ok) {
+          go.disabled = false;
+          state.textContent = started.error || "Не удалось перечитать";
+          return;
+        }
+        if (timer) clearInterval(timer);
+        timer = setInterval(async () => {
+          const data = await (await fetch("/api/day/29")).json();
+          if (data.running) return;
+          clearInterval(timer);
+          timer = null;
+          dayData = data;
+          paintDay29(data);
+          const button = document.querySelector("#go");
+          if (button) button.disabled = false;
+          buttons();
+        }, 400);
+      };
+    }
+
     async function showLocalLlm() {
       const dayData = await (await fetch("/api/day/26")).json();
       main.innerHTML = `
@@ -5339,6 +5470,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "нет такого дня"})
                 return
             self._json(200, payload_for(day_id))
+            return
+        if path.startswith("/media/day29/"):
+            self._day29_video(unquote(path[len("/media/day29/"):]))
             return
         self._bytes(404, b"not found", "text/plain")
 
@@ -6234,6 +6368,70 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(200, payload)
 
+    def _day29_video(self, name: str) -> None:
+        allowed = {item[0]: "video/webm" for item in _DAY29_VIDEOS}
+        if name not in allowed or "/" in name or "\\" in name:
+            self._bytes(404, b"not found", "text/plain")
+            return
+        path = ROOT / "day29" / name
+        if not path.is_file():
+            self._bytes(404, b"not found", "text/plain")
+            return
+        self._send_file(path, allowed[name])
+
+    def _send_file(self, path: Path, content_type: str) -> None:
+        size = path.stat().st_size
+        start = 0
+        end = size - 1 if size else 0
+        status = 200
+        range_header = self.headers.get("Range")
+        if range_header and size:
+            if not range_header.startswith("bytes="):
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            spec = range_header[6:].split(",", 1)[0].strip()
+            left, sep, right = spec.partition("-")
+            if not sep:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            try:
+                if left == "":
+                    length = int(right)
+                    if length <= 0:
+                        raise ValueError
+                    start = max(0, size - length)
+                else:
+                    start = int(left)
+                    end = int(right) if right else size - 1
+            except ValueError:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            if start < 0 or start >= size or end < start:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            end = min(end, size - 1)
+            status = 206
+        length = 0 if size == 0 else end - start + 1
+        with path.open("rb") as handle:
+            handle.seek(start)
+            body = handle.read(length)
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(len(body)))
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        self.wfile.write(body)
+
     def _json(self, status: int, payload: dict) -> None:
         self._bytes(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
@@ -6254,7 +6452,7 @@ def payload_for(day_id: int) -> dict:
         running = STATE["running"] and STATE["day"] == day_id
         log = humanize(STATE["log"]) if STATE["day"] == day_id else ""
         error = STATE["error"] if STATE["day"] == day_id else None
-    return {
+    payload = {
         "title": DAY[day_id]["title"],
         "about": DAY[day_id]["about"],
         "minutes": DAY[day_id]["minutes"],
@@ -6265,6 +6463,10 @@ def payload_for(day_id: int) -> dict:
         "log": log,
         "error": error,
     }
+    if day_id == 29:
+        payload["improve_report"] = day29_improve_report()
+        payload["demos"] = day29_demos()
+    return payload
 
 
 def main() -> None:

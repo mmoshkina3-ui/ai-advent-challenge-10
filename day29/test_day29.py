@@ -450,11 +450,26 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Живого прогона дня 29 не было", text)
         self.assertNotIn("Пик RSS", text)
         self.assertNotIn("Q8_0 дал", text)
-        disk = (ROOT / "report.md").read_text(encoding="utf-8")
-        self.assertIn("Живого прогона дня 29 не было", disk)
+
+    def test_committed_runs_are_the_live_windows_measurement(self) -> None:
         payload = json.loads((ROOT / "runs.json").read_text(encoding="utf-8"))
-        self.assertFalse(payload["live_run"])
-        self.assertEqual(payload.get("variants"), {})
+        self.assertTrue(payload["live_run"])
+        self.assertTrue(payload["complete"])
+        self.assertEqual(payload["finished_at"], "2026-12-11T17:59:50+03:00")
+        self.assertEqual(len(payload["variants"]), 10)
+        chosen = payload["variants"]["size-7b-q3"]
+        self.assertEqual(chosen["model"], "qwen2.5:7b-instruct-q3_K_M")
+        self.assertEqual(chosen["num_ctx"], 4096)
+        self.assertEqual(chosen["template"], "base")
+        self.assertEqual(chosen["summary"]["correct"], 3)
+        self.assertEqual(chosen["summary"]["total"], 10)
+        report = (ROOT / "report.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "Выбран size-7b-q3: модель qwen2.5:7b-instruct-q3_K_M, квантование Q3_K_M, "
+            "окно 4096, шаблон base. Верных 3 из 10, память 4,88 ГиБ, скорость 3,0 ток/с, "
+            "до первого токена 96,87 с.",
+            report,
+        )
 
     def test_live_report_uses_questions_not_a_stored_lie(self) -> None:
         questions = [_question(f"q{index + 1:02d}", index == 0) for index in range(QUESTIONS)]

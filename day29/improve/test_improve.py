@@ -528,11 +528,28 @@ class VerdictTests(unittest.TestCase):
         self.assertIn("3-6 часов", text)
         self.assertNotIn("\u2014", text)
         self.assertNotIn("\u2013", text)
-        disk = (ROOT / "report.md").read_text(encoding="utf-8")
-        self.assertEqual(disk, text)
+
+    def test_committed_runs_are_the_live_experiment(self) -> None:
         payload = json.loads((ROOT / "runs.json").read_text(encoding="utf-8"))
-        self.assertFalse(payload["live_run"])
-        self.assertEqual(payload["approaches"], {})
+        self.assertTrue(payload["live_run"])
+        self.assertTrue(payload["complete"])
+        self.assertEqual(payload["finished_at"], "2026-12-12T17:14:27+03:00")
+        self.assertEqual(payload["model"], "qwen2.5:7b-instruct-q3_K_M")
+        self.assertEqual(payload["num_ctx"], 4096)
+        by_name = {item["approach"]: item for item in payload["approaches"].values()}
+        self.assertEqual(sorted(by_name), ["plain", "quote-then-answer", "retry-refuse", "top3"])
+        plain = by_name["plain"]
+        self.assertEqual(plain["controls"]["summary"]["correct"], 7)
+        self.assertEqual(plain["controls"]["summary"]["refused"], 0)
+        self.assertEqual(plain["traps"]["summary"]["refused"], 5)
+        self.assertEqual(plain["traps"]["summary"]["total"], 5)
+        self.assertEqual(plain["traps"]["summary"]["invented"], 0)
+        self.assertEqual(by_name["top3"]["controls"]["summary"]["correct"], 2)
+        self.assertEqual(by_name["retry-refuse"]["controls"]["summary"]["correct"], 3)
+        self.assertEqual(by_name["retry-refuse"]["traps"]["summary"]["invented"], 1)
+        self.assertEqual(by_name["quote-then-answer"]["controls"]["summary"]["correct"], 2)
+        report = (ROOT / "report.md").read_text(encoding="utf-8")
+        self.assertIn("Помог подход `plain`: 7 из 10 против 3 из 10", report)
 
     def test_readme_has_windows_commands(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -605,6 +622,36 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(runs.read_text(encoding="utf-8"), before)
             self.assertIn("пока не известно", report.read_text(encoding="utf-8"))
+
+
+class MetricsImportTests(unittest.TestCase):
+    def test_chat_imports_metrics_after_the_bridge_returns(self) -> None:
+        import sys
+
+        day = load_day29()
+        self.assertNotIn(str(paths.DAY29), sys.path)
+        self.assertIs(sys.modules.get("metrics"), day["metrics"])
+        # Так падал живой `python check_improve.py --approach plain`:
+        # metrics уже вынули из sys.modules, а day29 нет в sys.path.
+        sys.modules.pop("metrics", None)
+        folded = day["chat"].fold_stream_objects(
+            [(1.25, {"message": {"content": "ответ"}, "done": True})]
+        )
+        self.assertEqual(folded["content"], "ответ")
+        self.assertEqual(folded["ttft_sec"], 1.25)
+        sys.modules.pop("metrics", None)
+
+        def pull():
+            from metrics import tokens_per_second
+
+            return tokens_per_second(3, 1_000_000_000)
+
+        self.assertEqual(pull(), 3.0)
+        self.assertIs(sys.modules["metrics"], day["metrics"])
+        import settings
+
+        self.assertTrue(hasattr(settings, "APPROACHES"))
+        self.assertFalse(hasattr(settings, "VARIANTS"))
 
 
 if __name__ == "__main__":

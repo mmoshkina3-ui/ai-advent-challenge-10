@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import sys
 from typing import Any
 
@@ -41,10 +42,53 @@ _SHADOW = (
 )
 
 
+class _CachedMetricsLoader:
+    """Отдаёт уже загруженный metrics дня 29 и не выполняет файл заново."""
+
+    def create_module(self, spec):
+        module = (_CACHE or {}).get("metrics")
+        if module is None:
+            raise ImportError("metrics дня 29 ещё не загружены")
+        return module
+
+    def exec_module(self, module) -> None:
+        return None
+
+
+class _Day29MetricsFinder:
+    """Находит metrics дня 29, когда его уже нет ни в sys.modules, ни в sys.path."""
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname != "metrics":
+            return None
+        if (_CACHE or {}).get("metrics") is None:
+            return None
+        return importlib.util.spec_from_loader(fullname, _CachedMetricsLoader())
+
+
+_FINDER = _Day29MetricsFinder()
+
+
+def _keep_day29_metrics_importable() -> None:
+    """chat.py дня 29 делает `from metrics import ...` уже после возврата моста.
+
+    На время загрузки day29 убирается из sys.path, а sys.modules возвращается
+    как было. Без повторной публикации metrics живой прогон падает с
+    ModuleNotFoundError и не сохраняет ответы.
+    """
+    module = (_CACHE or {}).get("metrics")
+    if module is None:
+        return
+    sys.modules["metrics"] = module
+    if _FINDER not in sys.meta_path:
+        sys.meta_path.insert(0, _FINDER)
+
+
 def load_day29() -> dict[str, Any]:
     """Модули дня 29 и оценка дня 28. Сеть здесь не открывается."""
     global _CACHE
     if _CACHE is not None:
+        _keep_day29_metrics_importable()
         return _CACHE
     front = [str(paths.DAY29)]
     saved = {name: sys.modules[name] for name in _SHADOW if name in sys.modules}
@@ -79,6 +123,7 @@ def load_day29() -> dict[str, Any]:
             sys.modules.pop(name, None)
         sys.modules.update(saved)
         sys.path[:] = saved_path
+    _keep_day29_metrics_importable()
     return _CACHE
 
 

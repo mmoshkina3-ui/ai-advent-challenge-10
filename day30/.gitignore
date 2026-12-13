@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.cache/
+models/
+blobs/
+ollama/
+*.gguf
+*.gguf.*
+*.bin
+*.partial

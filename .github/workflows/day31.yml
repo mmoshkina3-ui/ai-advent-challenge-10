@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           SDK_ROOT="$HOME/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
-          curl -fsSL -o /tmp/android-cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+          curl -fsSL -o /tmp/android-cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
           rm -rf /tmp/android-cmdtools
           unzip -q /tmp/android-cmdtools.zip -d /tmp/android-cmdtools
           rm -rf "$SDK_ROOT/cmdline-tools/latest"

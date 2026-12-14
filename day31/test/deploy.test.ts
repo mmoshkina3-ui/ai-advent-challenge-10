@@ -23,8 +23,12 @@ describe("деплой дня 31", () => {
     expect(workflow).toContain("secrets.VPS_HOST");
     expect(workflow).toContain("secrets.VPS_SSH_KEY");
     expect(workflow).toContain("secrets.DEEPSEEK_API_KEY");
+    expect(workflow).toContain("name: day31-mobile-apk");
+    expect(workflow).toContain("assembleDebug");
     expect(workflow).not.toContain("day30");
     expect(workflow).not.toMatch(/\d{1,3}(?:\.\d{1,3}){3}/);
+    const deploy = workflow.slice(workflow.indexOf("\n  deploy:"));
+    expect(deploy.startsWith("\n  deploy:\n    needs: test\n")).toBe(true);
   });
 
   it("ключ не упомянут во фронте и в телефоне", () => {

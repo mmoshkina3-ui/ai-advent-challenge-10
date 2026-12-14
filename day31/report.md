@@ -103,7 +103,14 @@ Docker в системе сначала не было. Поставлены па
 - Вызова DeepSeek не было. Брифа со светом и кадрами от модели нет.
 - Адреса VPS нет и в репозитории его не писал. Деплой на чужой сервер не запускался.
 - Workflow `.github/workflows/day31.yml` срабатывает только на push в `main`. Эта ветка в `main` не вливалась, поэтому Actions сам сервер не обновлял.
-- APK не собран.
 - Полной перезагрузки ОС не было, только перезапуск демона Docker.
 
 Секреты для настоящего VPS перечислены в `README.md`: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `DEEPSEEK_API_KEY`. Без них шаг деплоя в Actions должен остановиться и назвать, чего не хватает. Ключ в образ не копируется, он пишется на сервер в `.env` во время деплоя.
+
+## APK
+
+Проверено на pull request, коммит `c799aab71471fd343aa583846e7082496a192a2e`, прогон [49343291214](https://github.com/mmoshkina3-ui/ai-advent-challenge-10/actions/runs/49343291214). Итог прогона: success. Задания: `test` success, `mobile-artifact` success, `mobile-apk` success, `deploy` skipped, потому что это pull request, а не push в `main`.
+
+Первый прогон той же ветки, [49342836615](https://github.com/mmoshkina3-ui/ai-advent-challenge-10/actions/runs/49342836615), упал на шаге SDK: старые command-line tools не видели пакет `platforms;android-37`. После смены на `commandlinetools-linux-17093898` прогон выше собрал пакет.
+
+Артефакт: `day31-mobile-apk`. Внутри скачанного zip один файл `app-debug.apk`, 69276499 байт. `file` назвал его Android package (APK). В zip есть `AndroidManifest.xml` (10328 байт), `classes.dex`, библиотеки `lib/arm64-v8a` и `lib/armeabi-v7a`. В манифесте строка пакета `ru.advent.day31.brief`. Блок подписи APK v2 (`APK Sig Block 42`) есть, в файле есть строка `Android Debug`. Это отладочная подпись, keystore в репозиторий не клали. На телефон файл ставится через установку из этого источника. Архитектур x86 в пакете нет.

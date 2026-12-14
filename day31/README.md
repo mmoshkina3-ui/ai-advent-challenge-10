@@ -31,19 +31,19 @@ npm run dev
 
 Приложение в `mobile` на Expo. Оно импортирует `@day31/shared` и шлёт тот же JSON.
 
-Сборка артефакта Android (JS-бандл, не APK):
+Сборка JS-бандла без APK:
 
 ```sh
 npm run build:mobile
 ```
 
-Результат: `mobile/dist`. APK из этого окружения не собирался: нет Android SDK. Когда SDK есть:
+Результат: `mobile/dist`. Это не установочный файл.
 
-```sh
-npm run start -w @day31/mobile
-```
+GitHub Actions в задании `mobile-apk` собирает debug-APK и кладёт его в артефакт `day31-mobile-apk`. Подпись отладочная, keystore в репозиторий не входит: его создаёт `expo prebuild` на раннере. В пакет попадают архитектуры `armeabi-v7a` и `arm64-v8a`, этого хватает для телефона. Эмулятор x86 этим файлом не покрыт.
 
-или `npx expo run:android` из `mobile`. В `app.json` для будущего APK разрешён cleartext HTTP, чтобы звонить на `http://адрес:8080` без своего сертификата.
+Скачать: откройте прогон workflow `day31`, внизу блок Artifacts, скачайте `day31-mobile-apk`. Внутри zip лежит `.apk`. На телефоне разрешите установку из этого источника. Android предупредит, что подпись отладочная.
+
+Локально, если есть Android SDK: `npx expo prebuild --platform android --no-install` в `mobile`, затем `./gradlew assembleDebug` в `mobile/android`. В `app.json` разрешён cleartext HTTP, чтобы звонить на `http://адрес:8080` без своего сертификата.
 
 В поле «Адрес сервера» укажите тот же хост, что открывает сайт. Для эмулятора Android это часто `http://10.0.2.2:8781`, если сервер слушает на компьютере, или `http://хост:8080`, если открыт Docker.
 
@@ -75,6 +75,6 @@ sudo systemctl enable --now docker
 
 Если страница открывается, а `/api` отвечает 504, контейнеры не видят друг друга по сети Docker. На этой машине так было, пока `net.bridge.bridge-nf-call-iptables` был равен 1. После `sysctl net.bridge.bridge-nf-call-iptables=0` тот же compose ответил. На обычном VPS с рабочим Docker это обычно уже настроено, в репозиторий это не зашито.
 
-Workflow: `.github/workflows/day31.yml`. Он смотрит только на `day31/**` и на сам workflow. Push в `main` гоняет тесты и выкладывает телефонный бандл артефактом Actions `day31-mobile-android`. Туда же, если секреты заданы, копирует `day31` на VPS и запускает `docker compose up -d --build`. Пока этот workflow не лежит в `main`, push его не запускает. В `main` эту ветку вручную не сливали.
+Workflow: `.github/workflows/day31.yml`. Он смотрит только на `day31/**` и на сам workflow. Push в `main` гоняет тесты, выкладывает JS-бандл артефактом `day31-mobile-android` и APK артефактом `day31-mobile-apk`. Туда же, если секреты заданы, копирует `day31` на VPS и запускает `docker compose up -d --build`. Задание деплоя не ждёт сборку APK: если APK не собрался, это не останавливает выкладку сайта.
 
 Если секрет не задан, шаг деплоя падает и пишет, какого имени не хватает. Адрес вида `http://VPS_HOST:WEB_PORT` появится только после настоящего деплоя. В этом репозитории известного VPS нет, поэтому адрес здесь не указан.

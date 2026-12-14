@@ -1,0 +1,103 @@
+# Деплой на VPS запускается только push в main.
+# Пока этот файл не попал в main, сервер сам не обновляется.
+
+name: day31
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "day31/**"
+      - ".github/workflows/day31.yml"
+  pull_request:
+    paths:
+      - "day31/**"
+      - ".github/workflows/day31.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: day31-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: day31
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: day31/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:services
+
+  mobile-artifact:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: day31
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: day31/package-lock.json
+      - run: npm ci
+      - run: npm run build -w @day31/shared
+        env:
+          EXPO_NO_TELEMETRY: "1"
+      - run: npm run export -w @day31/mobile
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          CI: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: day31-mobile-android
+          path: day31/mobile/dist
+          if-no-files-found: error
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check deploy secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          [ -n "$DEEPSEEK_API_KEY" ] || missing="$missing DEEPSEEK_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "Не заданы секреты GitHub:$missing"
+            echo "Деплой на VPS не выполнен. Имена секретов перечислены в day31/README.md."
+            exit 1
+          fi
+          echo "Секреты на месте. Значения в лог не пишутся."
+      - name: Copy day31 and start compose
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ secrets.DEEPSEEK_MODEL }}
+          WEB_PORT: ${{ secrets.WEB_PORT }}
+        run: sh day31/deploy/ci-deploy.sh

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Бриф съёмки</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239d3b16'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <p class="kicker">День 31 · фотобриф</p>
+        <h1>Бриф съёмки</h1>
+        <p class="lede">Опишите идею. Модель вернёт свет, локацию и список кадров. Ключ остаётся на сервере.</p>
+        <p id="banner" class="banner" hidden></p>
+      </header>
+      <main class="grid">
+        <form id="brief-form">
+          <label for="idea">Идея съёмки</label>
+          <textarea id="idea" name="idea" rows="7" maxlength="2000" placeholder="Портрет керамистки в мастерской на рассвете, руки в глине."></textarea>
+          <label for="mood">Настроение, если важно</label>
+          <input id="mood" name="mood" maxlength="200" placeholder="тёплый, тихий" />
+          <label for="people">Людей в кадре</label>
+          <input id="people" name="people" inputmode="numeric" placeholder="1" />
+          <button id="submit" type="submit">Составить бриф</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <section id="result" class="result" hidden>
+          <p class="sheet">Лист съёмки</p>
+          <h2>О съёмке</h2>
+          <p data-field="summary"></p>
+          <h2>Свет</h2>
+          <p data-field="lighting"></p>
+          <h2>Локация</h2>
+          <p data-field="location"></p>
+          <h2>Кадры</h2>
+          <ol data-field="shots"></ol>
+          <p class="model-line">Модель: <span data-field="model"></span></p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

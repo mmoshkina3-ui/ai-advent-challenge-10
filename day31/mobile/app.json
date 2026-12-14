@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Бриф съёмки",
+    "slug": "day31-brief",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "ru.advent.day31.brief"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ru.advent.day31.brief"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

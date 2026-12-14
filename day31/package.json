@@ -1,0 +1,30 @@
+{
+  "name": "day31",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend",
+    "mobile"
+  ],
+  "scripts": {
+    "build:services": "npm run build -w @day31/shared && npm run build -w @day31/backend && npm run build -w @day31/frontend",
+    "build:mobile": "npm run build -w @day31/shared && npm run export -w @day31/mobile",
+    "build": "npm run build:services && npm run build:mobile",
+    "test": "npm run build -w @day31/shared && vitest run",
+    "typecheck": "npm run build -w @day31/shared && tsc -p backend/tsconfig.json --noEmit && tsc -p frontend/tsconfig.json --noEmit && tsc -p mobile/tsconfig.json --noEmit",
+    "dev": "npm run build -w @day31/shared && npm run build -w @day31/backend && node scripts/dev.mjs",
+    "start:backend": "npm run build -w @day31/shared && npm run build -w @day31/backend && npm run start -w @day31/backend",
+    "check:live": "node scripts/check-live.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

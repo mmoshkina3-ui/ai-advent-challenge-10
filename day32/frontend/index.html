@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Помощник по брифу</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239d3b16'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <p class="kicker">День 32 · помощник внутри продукта</p>
+        <h1>Помощник по брифу</h1>
+        <p class="lede">Спросите про сохранённые съёмки или попросите создать и изменить бриф. Запись начинается только после кнопки подтверждения. Ключ модели остаётся на сервере.</p>
+        <p id="banner" class="banner" hidden></p>
+      </header>
+      <main class="grid">
+        <section class="chat">
+          <ol id="transcript"></ol>
+          <form id="ask-form">
+            <label for="message">Сообщение</label>
+            <textarea id="message" name="message" rows="5" maxlength="2000" placeholder="Сколько готовых брифов и как они называются?"></textarea>
+            <button id="submit" type="submit">Спросить</button>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+          </form>
+          <section id="pending" class="pending" hidden>
+            <p class="sheet">Ждёт подтверждения</p>
+            <p id="pending-text"></p>
+            <div class="actions">
+              <button id="confirm" type="button">Подтвердить</button>
+              <button id="reject" class="ghost" type="button">Отменить</button>
+            </div>
+          </section>
+        </section>
+        <section class="result">
+          <p class="sheet">Сохранённые брифы</p>
+          <ul id="briefs"></ul>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

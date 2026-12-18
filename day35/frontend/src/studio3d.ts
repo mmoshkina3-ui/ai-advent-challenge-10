@@ -821,30 +821,26 @@ function buildHead(role: LightRole, id: string): { head: Group; glow: MeshStanda
     const box = mark(new Mesh(new BoxGeometry(0.78, 0.52, 0.12), new MeshStandardMaterial({ color: 0x1c212b, roughness: 0.55, metalness: 0.25 })));
     box.castShadow = true;
     const face = mark(new Mesh(new PlaneGeometry(0.66, 0.4), glow));
-    face.position.z = -0.07;
-    face.rotation.y = Math.PI;
+    face.position.z = 0.07;
     head.add(box, face);
   } else if (role === "fill") {
     const disc = mark(new Mesh(new CircleGeometry(0.4, 28), new MeshStandardMaterial({ color: 0xf6f1e8, roughness: 0.42, metalness: 0.12, side: DoubleSide })));
-    disc.position.z = -0.02;
+    disc.position.z = 0.02;
     const gel = mark(new Mesh(new CircleGeometry(0.26, 24), glow));
-    gel.position.z = -0.04;
-    gel.rotation.y = Math.PI;
+    gel.position.z = 0.04;
     head.add(disc, gel);
   } else if (role === "rim") {
     const can = mark(new Mesh(new CylinderGeometry(0.07, 0.11, 0.26, 16), new MeshStandardMaterial({ color: 0x242833, metalness: 0.75, roughness: 0.3 })));
-    can.rotation.x = Math.PI / 2;
+    can.rotation.x = -Math.PI / 2;
     can.castShadow = true;
     const lens = mark(new Mesh(new CircleGeometry(0.065, 16), glow));
-    lens.position.z = -0.14;
-    lens.rotation.y = Math.PI;
+    lens.position.z = 0.14;
     head.add(can, lens);
   } else if (role === "window") {
     const frame = mark(new Mesh(new BoxGeometry(0.72, 0.92, 0.05), new MeshStandardMaterial({ color: 0xd7c4a2, roughness: 0.68 })));
     frame.castShadow = true;
     const pane = mark(new Mesh(new PlaneGeometry(0.56, 0.74), glow));
-    pane.position.z = -0.04;
-    pane.rotation.y = Math.PI;
+    pane.position.z = 0.04;
     head.add(frame, pane);
   } else {
     const bulb = mark(new Mesh(new SphereGeometry(0.11, 18, 14), glow));
@@ -855,10 +851,10 @@ function buildHead(role: LightRole, id: string): { head: Group; glow: MeshStanda
   return { head, glow, cone, coneMat };
 }
 
-function beamGeometry(): ConeGeometry {
+export function beamGeometry(): ConeGeometry {
   const geometry = new ConeGeometry(0.42, 1, 28, 1, true);
   geometry.translate(0, -0.5, 0);
-  geometry.rotateX(Math.PI / 2);
+  geometry.rotateX(-Math.PI / 2);
   return geometry;
 }
 
@@ -1009,10 +1005,10 @@ function buildCameraProp(): Group {
   group.name = "photo-camera";
   const body = new Mesh(new BoxGeometry(0.28, 0.18, 0.16), new MeshStandardMaterial({ color: 0x16181e, roughness: 0.38, metalness: 0.45 }));
   const lens = new Mesh(new CylinderGeometry(0.06, 0.075, 0.18, 16), new MeshStandardMaterial({ color: 0x101216, metalness: 0.8, roughness: 0.22 }));
-  lens.rotation.x = Math.PI / 2;
-  lens.position.z = -0.15;
+  lens.rotation.x = -Math.PI / 2;
+  lens.position.z = 0.15;
   const glass = new Mesh(new CircleGeometry(0.045, 16), new MeshBasicMaterial({ color: 0xb9dcff }));
-  glass.position.z = -0.24;
+  glass.position.z = 0.24;
   group.add(body, lens, glass);
   return group;
 }

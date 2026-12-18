@@ -1,0 +1,56 @@
+{
+  "live": false,
+  "source": "local-mock",
+  "note": "Сравнение посчитано локальной заглушкой по размеру реального промпта. Живой провайдер не вызывался, цифры не выданы за счёт DeepSeek.",
+  "questions": [
+    "Сколько брифов со статусом ready и как они называются?",
+    "Какие брифы есть в списке?",
+    "Как ставить оконный свет для портрета?",
+    "Создай бриф. Название: Рассвет в мастерской. Идея: портрет керамистки у окна.",
+    "Сколько брифов со статусом ready и как они называются?",
+    "Как ставить оконный свет для портрета?"
+  ],
+  "baseline": {
+    "profile": "baseline",
+    "requests": 6,
+    "llmCalls": 6,
+    "cacheHits": 0,
+    "cacheMisses": 0,
+    "cacheHitRate": 0,
+    "promptTokens": 10484,
+    "completionTokens": 78,
+    "totalTokens": 10562,
+    "costUsd": 0.00291648,
+    "latencyMs": {
+      "avg": 5,
+      "p50": 1,
+      "p95": 24
+    },
+    "promptEstimate": 10322
+  },
+  "optimized": {
+    "profile": "optimized",
+    "requests": 6,
+    "llmCalls": 4,
+    "cacheHits": 2,
+    "cacheMisses": 3,
+    "cacheHitRate": 0.4,
+    "promptTokens": 2916,
+    "completionTokens": 52,
+    "totalTokens": 2968,
+    "costUsd": 0.00053681,
+    "latencyMs": {
+      "avg": 2,
+      "p50": 1,
+      "p95": 7
+    },
+    "promptEstimate": 4275
+  },
+  "savings": {
+    "promptTokens": 7568,
+    "totalTokens": 7594,
+    "costUsd": 0.00237967,
+    "promptRatio": 0.27813812,
+    "estimateRatio": 0.41416392
+  }
+}

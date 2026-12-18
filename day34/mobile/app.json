@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Помощник брифа",
+    "slug": "day34-resilient",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "ru.advent.day34.assistant"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ru.advent.day34.assistant"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

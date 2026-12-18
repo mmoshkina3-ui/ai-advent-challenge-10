@@ -112,11 +112,13 @@ Workflow `.github/workflows/day33.yml` на pull request и на push в `main` 
 
 Секреты те же, что у дня 31: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `DEEPSEEK_API_KEY`. Необязательные: `VPS_PORT`, `DEEPSEEK_MODEL`, `ALERT_WEBHOOK_URL`. Каталог на сервере всегда `/opt/day33`. Порты всегда 8083, 9090 и 3000. Секреты `VPS_APP_DIR` и `WEB_PORT` дня 31 не используются, чтобы не затереть `/opt/day31` и не занять порт 80.
 
-Один раз на VPS:
+Один раз на VPS, если у пользователя SSH нет права создать каталог в `/opt` и нет sudo без пароля:
 
 ```sh
 sudo mkdir -p /opt/day33
 sudo chown "$USER" /opt/day33
 ```
+
+Если каталога нет, workflow сначала пробует `mkdir`, потом `sudo -n`. Без прав шаг деплоя пишет эту же команду и останавливается.
 
 Пользователь уже должен быть в группе `docker`, как для дня 31.

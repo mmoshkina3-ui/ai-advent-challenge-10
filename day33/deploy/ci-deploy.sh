@@ -64,7 +64,22 @@ KEY="$HOME/.ssh/day33_deploy"
 TARGET="${VPS_USER}@${VPS_HOST}"
 KNOWN="-o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes"
 
-ssh -i "$KEY" -p "$PORT" $KNOWN "$TARGET" "mkdir -p '$DIR'"
+ssh -i "$KEY" -p "$PORT" $KNOWN "$TARGET" sh -s <<EOF
+set -eu
+dir='$DIR'
+if [ -d "\$dir" ] && [ -w "\$dir" ]; then
+  exit 0
+fi
+if mkdir -p "\$dir" 2>/dev/null && [ -w "\$dir" ]; then
+  exit 0
+fi
+if sudo -n mkdir -p "\$dir" && sudo -n chown "\$(id -un):\$(id -gn)" "\$dir" && [ -w "\$dir" ]; then
+  exit 0
+fi
+echo "Не удалось создать \$dir: нет прав на запись в /opt."
+echo "На VPS один раз: sudo mkdir -p \$dir && sudo chown \$(id -un) \$dir"
+exit 1
+EOF
 rsync -az --delete \
   --exclude node_modules \
   --exclude dist \

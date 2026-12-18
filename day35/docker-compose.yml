@@ -1,0 +1,161 @@
+name: day35-shoot-plan
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      PORT: "8785"
+      MONITORING_DIR: /data
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_API_URL: ${DEEPSEEK_API_URL:-https://api.deepseek.com/chat/completions}
+      DEEPSEEK_TIMEOUT_MS: ${DEEPSEEK_TIMEOUT_MS:-90000}
+      ASSISTANT_TEMPERATURE: ${ASSISTANT_TEMPERATURE:-0.2}
+      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-2500}
+      INPUT_USD_PER_MILLION: ${INPUT_USD_PER_MILLION:-0.14}
+      OUTPUT_USD_PER_MILLION: ${OUTPUT_USD_PER_MILLION:-0.28}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_RETRY_DELAY_MS: ${LLM_RETRY_DELAY_MS:-200}
+      PROMETHEUS_URL: http://prometheus:9090
+      PROMETHEUS_PORT: ${PROMETHEUS_PORT:-9092}
+      GRAFANA_PORT: ${GRAFANA_PORT:-3002}
+      COST_PROFILE: ${COST_PROFILE:-optimized}
+      MODEL_PRIMARY: ${MODEL_PRIMARY:-deepseek-flash}
+      MODEL_CHEAP: ${MODEL_CHEAP:-deepseek-flash}
+      MODEL_FALLBACK: ${MODEL_FALLBACK:-deepseek-flash}
+      PRIMARY_INPUT_USD_PER_MILLION: ${PRIMARY_INPUT_USD_PER_MILLION:-0.27}
+      PRIMARY_OUTPUT_USD_PER_MILLION: ${PRIMARY_OUTPUT_USD_PER_MILLION:-1.10}
+      CHEAP_INPUT_USD_PER_MILLION: ${CHEAP_INPUT_USD_PER_MILLION:-0.14}
+      CHEAP_OUTPUT_USD_PER_MILLION: ${CHEAP_OUTPUT_USD_PER_MILLION:-0.28}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-12000}
+      USER_RATE_LIMIT_PER_MIN: ${USER_RATE_LIMIT_PER_MIN:-10}
+      USER_RATE_LIMIT_PER_DAY: ${USER_RATE_LIMIT_PER_DAY:-100}
+      MAX_CONCURRENT_LLM: ${MAX_CONCURRENT_LLM:-2}
+      MAX_QUEUE_SIZE: ${MAX_QUEUE_SIZE:-12}
+      QUEUE_TIMEOUT_MS: ${QUEUE_TIMEOUT_MS:-15000}
+      BUDGET_USD_DAILY: ${BUDGET_USD_DAILY:-1}
+      BUDGET_USD_HOURLY: ${BUDGET_USD_HOURLY:-0.25}
+      ALERT_ERROR_RATE: ${ALERT_ERROR_RATE:-0.2}
+      ALERT_MIN_REQUESTS: ${ALERT_MIN_REQUESTS:-3}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      FAULT_LATENCY_MS: ${FAULT_LATENCY_MS:-800}
+    volumes:
+      - monitoring-data:/data
+    expose:
+      - "8785"
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8785/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    mem_limit: 48m
+    ports:
+      - "${WEB_PORT:-8085}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    mem_limit: 160m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=200MB
+      - --web.enable-lifecycle
+      - --query.max-concurrency=2
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9092}:9090"
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_ANONYMOUS_ORG_NAME: Main Org.
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-day35}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DIAGNOSTICS_PROFILING_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_UID: day35-reliability
+      GF_LOG_LEVEL: warn
+      GF_SERVER_HTTP_PORT: "3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3002}:3000"
+    depends_on:
+      prometheus:
+        condition: service_started
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || curl -fsS -o /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  monitoring-data:
+  prometheus-data:
+  grafana-data:

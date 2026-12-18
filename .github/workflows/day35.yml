@@ -1,0 +1,39 @@
+# На 2 ГБ VPS уже живут дни 31, 33 и 34.
+# День 35 проверяет тесты и сборку и сам на сервер не выкладывается.
+
+name: day35
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "day35/**"
+      - ".github/workflows/day35.yml"
+  pull_request:
+    paths:
+      - "day35/**"
+      - ".github/workflows/day35.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: day35-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: day35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: day35/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

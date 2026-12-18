@@ -51,6 +51,7 @@ describe("деплой дня 33", () => {
     expect(workflow).not.toContain("/opt/day31");
     const deploy = fs.readFileSync(path.join(day33, "deploy/ci-deploy.sh"), "utf8");
     expect(deploy).toContain('directory = "/opt/day33"');
+    expect(deploy).toContain("sudo -n mkdir -p");
     expect(deploy).not.toContain("VPS_APP_DIR");
     const remote = fs.readFileSync(path.join(day33, "deploy/remote-up.sh"), "utf8");
     expect(remote).toContain("docker compose up -d --build");

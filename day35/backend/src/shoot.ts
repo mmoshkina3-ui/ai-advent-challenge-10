@@ -71,16 +71,25 @@ export class ShootPlanService {
     let attempts: ChatAttempt[] = [];
     if (!blocked) {
       try {
-        const turn = await this.askModel(brief, preset, skipQueue);
-        attempts = turn.attempts;
-        const draft = readModelDraft(turn.content);
-        const built = draft ? finishFromModel(brief, preset, draft, this.deps.now?.() ?? new Date()) : null;
-        const parsed = built ? parseShootPlan(built) : null;
-        if (parsed) {
-          plan = parsed;
+        const first = await this.draftFromModel(brief, preset, skipQueue);
+        attempts = first.attempts;
+        if (first.plan) {
+          plan = first.plan;
           source = "model";
         } else {
-          plan = this.fallback(brief, preset, "Ответ модели не прошёл схему плана");
+          try {
+            const second = await this.draftFromModel(brief, preset, skipQueue);
+            attempts = attempts.concat(second.attempts);
+            if (second.plan) {
+              plan = second.plan;
+              source = "model";
+            } else {
+              plan = this.fallback(brief, preset, "Ответ модели не прошёл схему плана");
+            }
+          } catch (error) {
+            if (error instanceof UpstreamError) attempts = attempts.concat(error.attempts);
+            plan = this.fallback(brief, preset, reasonOf(error));
+          }
         }
       } catch (error) {
         if (error instanceof UpstreamError) attempts = error.attempts;
@@ -129,6 +138,14 @@ export class ShootPlanService {
       return "Дневной бюджет сервиса исчерпан";
     }
     return null;
+  }
+
+  private async draftFromModel(brief: Brief, preset: LightPreset, skipQueue: boolean): Promise<{ plan: ShootPlan | null; attempts: ChatAttempt[] }> {
+    const turn = await this.askModel(brief, preset, skipQueue);
+    const draft = readModelDraft(turn.content);
+    const built = draft ? finishFromModel(brief, preset, draft, this.deps.now?.() ?? new Date()) : null;
+    const parsed = built ? parseShootPlan(built) : null;
+    return { plan: parsed, attempts: turn.attempts };
   }
 
   private askModel(brief: Brief, preset: LightPreset, skipQueue: boolean): Promise<Awaited<ReturnType<typeof completeChat>>> {
@@ -346,11 +363,84 @@ function extractJson(raw: string): unknown {
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
+  const slice = body.slice(start, end + 1);
   try {
-    return JSON.parse(body.slice(start, end + 1));
+    return JSON.parse(slice);
   } catch {
-    return null;
+    const repaired = balanceJson(repairStoryboardBrace(slice));
+    try {
+      return JSON.parse(repaired);
+    } catch {
+      return null;
+    }
   }
+}
+
+// deepseek-flash иногда закрывает объект лишней } сразу после storyboard, перед callSheet.
+function repairStoryboardBrace(input: string): string {
+  return input
+    .replace(/\]\s*,\s*\}\s*,?\s*(?="callSheet"\s*:)/g, "], ")
+    .replace(/\]\s*\}\s*,?\s*(?="callSheet"\s*:)/g, "], ");
+}
+
+function balanceJson(input: string): string {
+  let out = "";
+  let braces = 0;
+  let brackets = 0;
+  let inString = false;
+  let escape = false;
+  for (const ch of input) {
+    if (inString) {
+      out += ch;
+      if (escape) {
+        escape = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escape = true;
+        continue;
+      }
+      if (ch === "\"") inString = false;
+      continue;
+    }
+    if (ch === "\"") {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === "{") {
+      braces += 1;
+      out += ch;
+      continue;
+    }
+    if (ch === "}") {
+      if (braces === 0) continue;
+      braces -= 1;
+      out += ch;
+      continue;
+    }
+    if (ch === "[") {
+      brackets += 1;
+      out += ch;
+      continue;
+    }
+    if (ch === "]") {
+      if (brackets === 0) continue;
+      brackets -= 1;
+      out += ch;
+      continue;
+    }
+    out += ch;
+  }
+  while (brackets > 0) {
+    out += "]";
+    brackets -= 1;
+  }
+  while (braces > 0) {
+    out += "}";
+    braces -= 1;
+  }
+  return out;
 }
 
 function reasonOf(error: unknown): string {

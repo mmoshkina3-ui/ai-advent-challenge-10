@@ -14,7 +14,7 @@ import type {
 export const LIGHT_PRESETS: LightPreset[] = ["original", "golden_hour", "cool_daylight", "dramatic_studio"];
 
 export const PRESET_LABELS: Record<LightPreset, string> = {
-  original: "Оригинал брифа",
+  original: "Как в брифе",
   golden_hour: "Золотой час",
   cool_daylight: "Холодный день",
   dramatic_studio: "Контрастная студия",

@@ -2,6 +2,7 @@ import {
   FRAMING_LABELS,
   PRESET_LABELS,
   ROLE_LABELS,
+  bearingDeg,
   cameraChip,
   horizontalFovDeg,
   kelvinCss,
@@ -12,8 +13,16 @@ import {
   type LightPreset,
   type ShootPlan,
 } from "@day35/shared";
+import { webglAvailable } from "./studio-support.js";
+import type { LightPatch, StudioController } from "./studio3d.js";
 
 const PRESETS: LightPreset[] = ["original", "golden_hour", "cool_daylight", "dramatic_studio"];
+const studios = new WeakMap<HTMLElement, StudioController>();
+const studioHooks = new WeakMap<HTMLElement, {
+  onSelect: (id: string) => void;
+  onPatch: (id: string, patch: LightPatch) => void;
+  onCapture: (url: string, caption: string) => void;
+}>();
 
 export interface DirectorState {
   briefs: Brief[];
@@ -42,6 +51,7 @@ export function renderDirector(root: HTMLElement, state: DirectorState): void {
   syncPresets(root, state);
   syncPicker(root, state, brief);
   syncStage(root, state);
+  syncStudio(root, state, brief);
   syncInspector(root, state);
   syncStory(root, state);
   syncCall(root, brief, state);
@@ -55,6 +65,35 @@ export function renderDirector(root: HTMLElement, state: DirectorState): void {
 export function mountDirector(root: HTMLElement, client: AssistantClient): { open: (id: string) => void; refresh: () => Promise<void> } {
   const state: DirectorState = { briefs: [], briefId: null, plan: null, selectedId: null, busy: false, notice: "Выберите бриф: кнопка «План и свет» на карточке." };
   const draw = () => renderDirector(root, state);
+  let patchFrame = 0;
+  studioHooks.set(root, {
+    onSelect: (id) => {
+      state.selectedId = id;
+      draw();
+    },
+    onPatch: (id, patch) => {
+      const source = state.plan?.lightingSetup.sources.find((item) => item.id === id);
+      if (!source || !state.plan) return;
+      if (typeof patch.x === "number") source.x = patch.x;
+      if (typeof patch.y === "number") source.y = patch.y;
+      if (typeof patch.kelvin === "number") source.kelvin = patch.kelvin;
+      if (typeof patch.power === "string") source.power = patch.power;
+      if (typeof patch.x === "number" || typeof patch.y === "number") {
+        source.angleDeg = bearingDeg(source, state.plan.lightingSetup.subject);
+      }
+      state.selectedId = id;
+      if (patchFrame) cancelAnimationFrame(patchFrame);
+      patchFrame = requestAnimationFrame(() => {
+        patchFrame = 0;
+        draw();
+      });
+    },
+    onCapture: (url, caption) => {
+      addCapture(root, url, caption);
+      state.notice = "Кадр снят. Превью под студией, PNG можно скачать.";
+      draw();
+    },
+  });
 
   const loadBriefs = async (): Promise<void> => {
     const list = await client.listBriefs();
@@ -70,13 +109,40 @@ export function mountDirector(root: HTMLElement, client: AssistantClient): { ope
   });
 
   root.addEventListener("click", (event) => {
-    const target = event.target as HTMLElement | null;
+    const raw = event.target;
+    const target = raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null;
     if (!target) return;
+    const viewButton = target.closest<HTMLButtonElement>("button[data-view]");
+    const neonButton = target.closest<HTMLButtonElement>("[data-studio-preset]");
     const presetButton = target.closest<HTMLButtonElement>("[data-preset]");
     const shotButton = target.closest<HTMLButtonElement>("[data-shot]");
     const lamp = target.closest<HTMLElement>("[data-lamp]");
     const open = target.closest<HTMLButtonElement>("[data-open-brief]");
     const action = target.closest<HTMLButtonElement>("[data-action]");
+    if (viewButton?.dataset.view === "3d" || viewButton?.dataset.view === "2d") {
+      if (viewButton.dataset.view === "3d" && !webglAvailable()) {
+        root.dataset.view = "2d";
+        state.notice = "WebGL недоступен: оставляю 2D-схему.";
+      } else {
+        root.dataset.view = viewButton.dataset.view;
+      }
+      draw();
+      return;
+    }
+    if (neonButton) {
+      const next = root.dataset.neon === "1" ? "0" : "1";
+      root.dataset.neon = next;
+      if (next === "1" && webglAvailable()) {
+        root.dataset.view = "3d";
+        state.notice = "Неон / Киберпанк: приборы в 3D плавно меняют цвет и место. Бриф на сервере тот же.";
+      } else if (next === "1") {
+        state.notice = "Неон / Киберпанк работает в 3D-студии. Сейчас WebGL недоступен, остаётся 2D-схема.";
+      } else {
+        state.notice = "Вернул свет как в текущем пресете плана.";
+      }
+      draw();
+      return;
+    }
     if (presetButton?.dataset.preset && state.briefId) {
       void applyPreset(presetButton.dataset.preset as LightPreset);
       return;
@@ -134,6 +200,7 @@ export function mountDirector(root: HTMLElement, client: AssistantClient): { ope
 
   async function applyPreset(preset: LightPreset): Promise<void> {
     if (!state.briefId) return;
+    root.dataset.neon = "0";
     state.busy = true;
     state.notice = `Перестраиваю свет: ${PRESET_LABELS[preset]}...`;
     draw();
@@ -141,6 +208,11 @@ export function mountDirector(root: HTMLElement, client: AssistantClient): { ope
     state.busy = false;
     if (!created.ok) {
       state.notice = created.error;
+      draw();
+      return;
+    }
+    if (!created.plan) {
+      state.notice = "План не собрался";
       draw();
       return;
     }
@@ -267,6 +339,12 @@ function ensureChrome(root: HTMLElement): void {
     <div class="picker" data-field="picker"></div>
     <div class="director-grid">
       <div class="stage-wrap">
+        <div class="view-row" data-field="views">
+          <button type="button" data-view="3d">3D-студия</button>
+          <button type="button" data-view="2d">2D-схема</button>
+        </div>
+        <p class="studio-fallback" data-field="webgl-note" hidden></p>
+        <div class="studio-shell" data-field="studio" hidden></div>
         <div class="stage" data-field="stage">
           <svg viewBox="0 0 100 100" class="stage-floor" aria-hidden="true">
             <rect width="100" height="100"></rect>
@@ -277,6 +355,11 @@ function ensureChrome(root: HTMLElement): void {
           <div class="beams" data-field="beams"></div>
           <div class="actors" data-field="actors"></div>
           <div class="lamps" data-field="lamps"></div>
+        </div>
+        <div class="captures" data-field="captures">
+          <p class="sheet">Снятые превью-кадры</p>
+          <p class="capture-empty" data-field="capture-empty">Пока нет кадров. В 3D-студии кнопка «Снять кадр» сохранит PNG.</p>
+          <div class="capture-grid" data-field="capture-grid"></div>
         </div>
       </div>
       <aside class="inspector" data-field="inspector"></aside>
@@ -303,6 +386,13 @@ function syncPresets(root: HTMLElement, state: DirectorState): void {
     button.setAttribute("aria-pressed", state.plan?.preset === preset ? "true" : "false");
     row.append(button);
   }
+  const neon = document.createElement("button");
+  neon.type = "button";
+  neon.dataset.studioPreset = "neon";
+  neon.className = root.dataset.neon === "1" ? "preset active" : "preset";
+  neon.textContent = "Неон / Киберпанк";
+  neon.setAttribute("aria-pressed", root.dataset.neon === "1" ? "true" : "false");
+  row.append(neon);
 }
 
 function syncPicker(root: HTMLElement, state: DirectorState, brief: Brief | null): void {
@@ -398,6 +488,99 @@ function moveActor(parent: HTMLElement, kind: string, label: string, x: number, 
     return;
   }
   place(node, x, y);
+}
+
+function syncStudio(root: HTMLElement, state: DirectorState, brief: Brief | null): void {
+  const gl = webglAvailable();
+  if (!gl) root.dataset.view = "2d";
+  else if (root.dataset.view !== "2d" && root.dataset.view !== "3d") root.dataset.view = "3d";
+  const view = root.dataset.view === "2d" ? "2d" : "3d";
+  root.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((button) => {
+    const on = button.dataset.view === view;
+    button.className = on ? "preset active" : "preset";
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    if (button.dataset.view === "3d") button.disabled = !gl;
+  });
+  const note = root.querySelector<HTMLElement>("[data-field=webgl-note]");
+  if (note) {
+    note.hidden = gl;
+    note.textContent = gl ? "" : "WebGL недоступен: показываю 2D-схему. В обычном браузере здесь открывается 3D-студия.";
+  }
+  const stage = root.querySelector<HTMLElement>("[data-field=stage]");
+  const shell = root.querySelector<HTMLElement>("[data-field=studio]");
+  const show3d = Boolean(gl && view === "3d" && state.plan);
+  if (stage) stage.hidden = show3d;
+  if (!shell) return;
+  shell.hidden = !show3d;
+  const studio = studios.get(shell);
+  if (!show3d || !state.plan) {
+    studio?.setRunning(false);
+    return;
+  }
+  const paint = () => studios.get(shell)?.sync(state.plan as ShootPlan, brief, state.selectedId, root.dataset.neon === "1");
+  if (studio) {
+    studio.setRunning(true);
+    paint();
+    return;
+  }
+  if (shell.dataset.booting === "1") return;
+  shell.dataset.booting = "1";
+  void import("./studio3d.js")
+    .then((mod) => {
+      shell.dataset.booting = "";
+      if (!studios.has(shell)) {
+        const hooks = studioHooks.get(root) ?? {
+          onSelect: () => undefined,
+          onPatch: () => undefined,
+          onCapture: (url: string, caption: string) => addCapture(root, url, caption),
+        };
+        try {
+          studios.set(shell, mod.mountStudio(shell, hooks));
+        } catch {
+          root.dataset.view = "2d";
+          shell.hidden = true;
+          if (stage) stage.hidden = false;
+          if (note) {
+            note.hidden = false;
+            note.textContent = "WebGL недоступен: показываю 2D-схему. В обычном браузере здесь открывается 3D-студия.";
+          }
+          return;
+        }
+      }
+      studios.get(shell)?.setRunning(true);
+      paint();
+    })
+    .catch(() => {
+      shell.dataset.booting = "";
+      root.dataset.view = "2d";
+      shell.hidden = true;
+      if (stage) stage.hidden = false;
+      if (note) {
+        note.hidden = false;
+        note.textContent = "WebGL недоступен: показываю 2D-схему. В обычном браузере здесь открывается 3D-студия.";
+      }
+    });
+}
+
+function addCapture(root: HTMLElement, url: string, caption: string): void {
+  const grid = root.querySelector<HTMLElement>("[data-field=capture-grid]");
+  const empty = root.querySelector<HTMLElement>("[data-field=capture-empty]");
+  if (!grid) return;
+  if (empty) empty.hidden = true;
+  const card = document.createElement("figure");
+  card.className = "capture-card";
+  const image = document.createElement("img");
+  image.src = url;
+  image.alt = caption;
+  const text = document.createElement("figcaption");
+  text.textContent = caption;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "kadr-studii.png";
+  link.textContent = "Скачать PNG";
+  card.append(image, text, link);
+  grid.prepend(card);
+  while (grid.children.length > 8) grid.lastElementChild?.remove();
 }
 
 function syncInspector(root: HTMLElement, state: DirectorState): void {

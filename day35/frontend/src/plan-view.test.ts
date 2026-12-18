@@ -43,6 +43,18 @@ describe("вкладка режиссёрского плана", () => {
     expect(root.querySelector("script")).toBeNull();
     expect(root.querySelectorAll("[data-shot]").length).toBe(plan.storyboard.length);
     expect(root.querySelector("[data-lamp]")?.getAttribute("style")).toContain("--color");
+    expect(root.textContent).toContain("3D-студия");
+    expect(root.textContent).toContain("2D-схема");
+    expect(root.textContent).toContain("Неон / Киберпанк");
+    expect(root.textContent).toContain("Снятые превью-кадры");
+    const note = root.querySelector<HTMLElement>("[data-field=webgl-note]");
+    const stage = root.querySelector<HTMLElement>("[data-field=stage]");
+    expect(note).toBeTruthy();
+    expect(stage).toBeTruthy();
+    if (!note?.hidden) {
+      expect(note?.textContent).toMatch(/WebGL/);
+      expect(stage?.hidden).toBe(false);
+    }
   });
 
   it("печать экранирует название и включает чеклист", () => {

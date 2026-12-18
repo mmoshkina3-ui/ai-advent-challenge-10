@@ -1,0 +1,112 @@
+{
+  "annotations": { "list": [] },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "id": 1,
+      "targets": [{ "expr": "sum(rate(assistant_requests_total[1m]))", "refId": "A" }],
+      "title": "Запросы в минуту",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+      "id": 2,
+      "targets": [{ "expr": "sum(rate(day35_cache_hits_total[5m])) / clamp_min(sum(rate(day35_cache_hits_total[5m])) + sum(rate(day35_cache_misses_total[5m])), 0.001)", "refId": "A" }],
+      "title": "Доля попаданий в кэш",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "id": 3,
+      "targets": [
+        { "expr": "day35_queue_depth", "legendFormat": "очередь", "refId": "A" },
+        { "expr": "day35_queue_in_flight", "legendFormat": "в работе", "refId": "B" }
+      ],
+      "title": "Очередь модели",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "id": 4,
+      "targets": [{ "expr": "sum by (tier) (rate(day35_model_tier_requests_total[5m]))", "legendFormat": "{{tier}}", "refId": "A" }],
+      "title": "Тариф модели",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "id": 5,
+      "targets": [
+        { "expr": "spend_usd_today", "legendFormat": "расход", "refId": "A" },
+        { "expr": "budget_usd_daily", "legendFormat": "бюджет", "refId": "B" }
+      ],
+      "title": "Расход и дневной бюджет",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "id": 6,
+      "targets": [
+        { "expr": "sum(rate(day35_rate_limited_total[5m]))", "legendFormat": "лимит", "refId": "A" },
+        { "expr": "sum(rate(day35_budget_blocked_total[5m]))", "legendFormat": "бюджет", "refId": "B" },
+        { "expr": "sum(rate(day35_degraded_responses_total[5m]))", "legendFormat": "резерв", "refId": "C" },
+        { "expr": "sum(rate(day35_queue_rejected_total[5m]))", "legendFormat": "очередь", "refId": "D" }
+      ],
+      "title": "Ограничения и резервный режим",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "id": 7,
+      "targets": [{ "expr": "day35_queue_wait_ms", "refId": "A" }],
+      "title": "Ожидание в очереди",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "id": 8,
+      "targets": [{ "expr": "sum by (type) (rate(errors_total[5m]))", "legendFormat": "{{type}}", "refId": "A" }],
+      "title": "Ошибки модели",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "id": 9,
+      "targets": [{ "expr": "sum(rate(llm_cost_usd_total[5m]))", "refId": "A" }],
+      "title": "Стоимость, USD/с",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "tags": ["day35", "reliability"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "День 35. Надёжность и режиссёрский план",
+  "uid": "day35-reliability",
+  "version": 1
+}

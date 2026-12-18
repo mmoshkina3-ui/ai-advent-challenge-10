@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Помощник по брифу</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239d3b16'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <p class="kicker">День 33 · мониторинг и наблюдатель</p>
+        <h1>Помощник по брифу</h1>
+        <p class="lede">Спросите про сохранённые съёмки или откройте мониторинг: расход, задержки, ошибки и агент-наблюдатель. Запись брифа начинается только после кнопки подтверждения. Ключ модели остаётся на сервере.</p>
+        <nav class="tabs">
+          <button id="tab-brief" class="tab active" type="button">Бриф</button>
+          <button id="tab-watch" class="tab" type="button">Мониторинг и Наблюдатель</button>
+        </nav>
+        <p id="banner" class="banner" hidden></p>
+      </header>
+      <div id="panel-brief">
+        <main class="grid">
+          <section class="chat">
+            <ol id="transcript"></ol>
+            <form id="ask-form">
+              <label for="message">Сообщение</label>
+              <textarea id="message" name="message" rows="5" maxlength="2000" placeholder="Сколько готовых брифов и как они называются?"></textarea>
+              <button id="submit" type="submit">Спросить</button>
+              <p id="status" class="status" role="status" aria-live="polite"></p>
+            </form>
+            <section id="pending" class="pending" hidden>
+              <p class="sheet">Ждёт подтверждения</p>
+              <p id="pending-text"></p>
+              <div class="actions">
+                <button id="confirm" type="button">Подтвердить</button>
+                <button id="reject" class="ghost" type="button">Отменить</button>
+              </div>
+            </section>
+          </section>
+          <section class="result">
+            <p class="sheet">Сохранённые брифы</p>
+            <ul id="briefs"></ul>
+          </section>
+        </main>
+      </div>
+      <div id="panel-watch" hidden>
+        <main class="grid">
+          <section class="chat">
+            <p class="sheet">Наблюдатель</p>
+            <label for="watch-window">Окно</label>
+            <select id="watch-window">
+              <option value="15m">15 минут</option>
+              <option value="1h" selected>1 час</option>
+              <option value="24h">24 часа</option>
+            </select>
+            <label for="watch-question">Вопрос</label>
+            <textarea id="watch-question" rows="3">Что происходит с сервисом?</textarea>
+            <button id="watch-ask" type="button">Спросить наблюдателя</button>
+            <p id="watch-status" class="status" role="status"></p>
+            <div id="watch-answer" class="answer"></div>
+            <div id="watch-alerts"></div>
+          </section>
+          <section class="result">
+            <p class="sheet">Поломка для проверки</p>
+            <label for="fault-mode">Режим</label>
+            <select id="fault-mode">
+              <option value="none">none, обычная работа</option>
+              <option value="llm_error">llm_error, ошибка модели 503</option>
+              <option value="tool_error">tool_error, сбой инструмента</option>
+              <option value="high_latency">high_latency, задержка</option>
+            </select>
+            <label for="fault-latency">Задержка, мс</label>
+            <input id="fault-latency" type="number" min="0" max="30000" value="800" />
+            <button id="fault-apply" type="button">Применить режим</button>
+            <p id="fault-state" class="meta"></p>
+            <p class="sheet">Сводка</p>
+            <div id="watch-summary"></div>
+            <p class="sheet">Куда смотреть</p>
+            <p><a id="link-prometheus" href="http://127.0.0.1:9090" target="_blank" rel="noreferrer">Prometheus</a></p>
+            <p><a id="link-grafana" href="http://127.0.0.1:3000" target="_blank" rel="noreferrer">Grafana</a></p>
+            <p><a id="link-prometheus-proxy" href="/prometheus/api/v1/query?query=up">Prometheus через сайт</a></p>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

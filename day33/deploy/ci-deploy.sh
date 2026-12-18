@@ -1,0 +1,78 @@
+#!/bin/sh
+# Запускается на GitHub Actions после проверки секретов. Ключ в лог не печатает.
+# Каталог всегда /opt/day33. Каталог и порт сайта дня 31 сюда не подставляются:
+# иначе новый деплой затёр бы день 31 или занял его порт.
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+
+cleanup() {
+  rm -f /tmp/day33.env
+}
+trap cleanup EXIT
+
+python3 - <<'PY'
+import os
+from pathlib import Path
+
+raw = os.environ["VPS_SSH_KEY"]
+if raw.count("\n") < 2 and "\\n" in raw:
+    raw = raw.replace("\\n", "\n")
+if not raw.endswith("\n"):
+    raw += "\n"
+
+ssh_dir = Path.home() / ".ssh"
+ssh_dir.mkdir(mode=0o700, exist_ok=True)
+key = ssh_dir / "day33_deploy"
+key.write_text(raw)
+key.chmod(0o600)
+
+directory = "/opt/day33"
+Path("/tmp/day33-app-dir").write_text(directory)
+
+def pick(name: str, fallback: str) -> str:
+    value = (os.environ.get(name) or "").strip()
+    return value or fallback
+
+lines = [
+    "DEEPSEEK_API_KEY=" + os.environ["DEEPSEEK_API_KEY"],
+    "DEEPSEEK_MODEL=" + pick("DEEPSEEK_MODEL", "deepseek-flash"),
+    "WEB_PORT=" + pick("WEB_PORT", "8083"),
+    "PROMETHEUS_PORT=" + pick("PROMETHEUS_PORT", "9090"),
+    "GRAFANA_PORT=" + pick("GRAFANA_PORT", "3000"),
+    "INPUT_USD_PER_MILLION=" + pick("INPUT_USD_PER_MILLION", "0.14"),
+    "OUTPUT_USD_PER_MILLION=" + pick("OUTPUT_USD_PER_MILLION", "0.28"),
+    "BUDGET_USD_DAILY=" + pick("BUDGET_USD_DAILY", "1"),
+    "BUDGET_USD_HOURLY=" + pick("BUDGET_USD_HOURLY", "0.25"),
+    "ALERT_ERROR_RATE=" + pick("ALERT_ERROR_RATE", "0.2"),
+    "ALERT_MIN_REQUESTS=" + pick("ALERT_MIN_REQUESTS", "3"),
+    "ALERT_WEBHOOK_URL=" + pick("ALERT_WEBHOOK_URL", ""),
+    "GRAFANA_ADMIN_USER=" + pick("GRAFANA_ADMIN_USER", "admin"),
+    "GRAFANA_ADMIN_PASSWORD=" + pick("GRAFANA_ADMIN_PASSWORD", "day33"),
+    "LLM_MAX_RETRIES=" + pick("LLM_MAX_RETRIES", "2"),
+    "FAULT_LATENCY_MS=" + pick("FAULT_LATENCY_MS", "800"),
+]
+env_file = Path("/tmp/day33.env")
+env_file.write_text("\n".join(lines) + "\n")
+env_file.chmod(0o600)
+PY
+
+PORT="${VPS_PORT:-22}"
+DIR="$(cat /tmp/day33-app-dir)"
+KEY="$HOME/.ssh/day33_deploy"
+TARGET="${VPS_USER}@${VPS_HOST}"
+KNOWN="-o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes"
+
+ssh -i "$KEY" -p "$PORT" $KNOWN "$TARGET" "mkdir -p '$DIR'"
+rsync -az --delete \
+  --exclude node_modules \
+  --exclude dist \
+  --exclude data \
+  --exclude .expo \
+  --exclude .env \
+  --exclude coverage \
+  -e "ssh -i $KEY -p $PORT $KNOWN" \
+  day33/ "$TARGET:$DIR/"
+scp -i "$KEY" -P "$PORT" $KNOWN /tmp/day33.env "$TARGET:$DIR/.env"
+ssh -i "$KEY" -p "$PORT" $KNOWN "$TARGET" "cd '$DIR' && sh deploy/remote-up.sh"

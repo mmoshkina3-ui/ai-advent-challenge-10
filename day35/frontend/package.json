@@ -9,7 +9,9 @@
     "preview": "vite preview --host 127.0.0.1 --port 4177"
   },
   "dependencies": {
-    "@day35/shared": "*"
+    "@day35/shared": "*",
+    "@types/three": "^0.170.0",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "vite": "^6.2.0"

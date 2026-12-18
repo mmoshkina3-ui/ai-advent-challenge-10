@@ -118,6 +118,37 @@ describe("режиссёрский план на сервере", () => {
     expect(readModelDraft("не объект")).toBeNull();
     expect(readModelDraft(JSON.stringify({ storyboard: [] }))).toBeNull();
   });
+
+  it("лишняя скобка после storyboard читается без повтора", async () => {
+    const broken = JSON.stringify(modelPayload(), null, 2).replace(/\n(\s*)"callSheet":/, '\n$1},\n$1"callSheet":');
+    expect(() => JSON.parse(broken)).toThrow();
+    expect(readModelDraft(broken)?.storyboard[0]?.title).toBe("Кадр от модели");
+    expect(readModelDraft(broken)?.vkPromoCaption).toContain("портрет");
+    const trimmed = JSON.stringify(modelPayload()).slice(0, -1);
+    expect(readModelDraft(trimmed)?.checklist).toContain("Камера");
+    let calls = 0;
+    const { port } = await listen(config.apiKey, async () => {
+      calls += 1;
+      return json(textReply(broken));
+    });
+    const body = await postPlan(port, "b-keramika", "cool_daylight");
+    expect(calls).toBe(1);
+    expect(body.plan.degraded).toBe(false);
+    expect(body.plan.storyboard.some((shot) => shot.title === "Кадр от модели")).toBe(true);
+  });
+
+  it("невалидная схема один раз повторяется у модели", async () => {
+    let calls = 0;
+    const { port } = await listen(config.apiKey, async () => {
+      calls += 1;
+      const payload = calls === 1 ? { camera: { note: "мало" } } : modelPayload();
+      return json(textReply(JSON.stringify(payload)));
+    });
+    const body = await postPlan(port, "b-keramika", "original");
+    expect(calls).toBe(2);
+    expect(body.plan.degraded).toBe(false);
+    expect(body.plan.storyboard.some((shot) => shot.title === "Кадр от модели")).toBe(true);
+  });
 });
 
 const replies = [

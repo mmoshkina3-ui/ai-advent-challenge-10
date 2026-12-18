@@ -1,0 +1,36 @@
+{
+  "name": "day34",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend",
+    "mobile"
+  ],
+  "scripts": {
+    "build:services": "npm run build -w @day34/shared && npm run build -w @day34/backend && npm run build -w @day34/frontend",
+    "build:mobile": "npm run build -w @day34/shared && npm run export -w @day34/mobile",
+    "build": "npm run build:services",
+    "test": "npm run build -w @day34/shared && vitest run",
+    "typecheck": "npm run build -w @day34/shared && tsc -p backend/tsconfig.json --noEmit && tsc -p frontend/tsconfig.json --noEmit && tsc -p mobile/tsconfig.json --noEmit",
+    "dev": "npm run build -w @day34/shared && npm run build -w @day34/backend && node scripts/dev.mjs",
+    "start:backend": "npm run build -w @day34/shared && npm run build -w @day34/backend && npm run start -w @day34/backend",
+    "live": "npm run build -w @day34/shared && npm run build -w @day34/backend && node backend/dist/live.js",
+    "observer": "npm run build -w @day34/shared && npm run build -w @day34/backend && node backend/dist/observer-cli.js",
+    "benchmark": "npm run build -w @day34/shared && npm run build -w @day34/backend && node backend/dist/benchmark.js",
+    "loadtest": "npm run build -w @day34/shared && npm run build -w @day34/backend && node backend/dist/loadtest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  },
+  "overrides": {
+    "rollup": "4.71.0"
+  }
+}
